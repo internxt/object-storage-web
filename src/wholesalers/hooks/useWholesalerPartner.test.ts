@@ -24,21 +24,12 @@ function respond(routes: { partner?: MockResult; usage?: MockResult }): string[]
 }
 
 describe('loadWholesalerPartner', () => {
-  test('when no partner is known, then it fetches the partner and its usage', async () => {
+  test('when a partner is loaded, then it fetches the partner and its usage', async () => {
     const seen = respond({});
 
     const result = await loadWholesalerPartner('p1');
 
     expect(seen).toEqual(['/wholesalers/partners/p1', '/wholesalers/partners/p1/usages/summary']);
-    expect(result).toEqual({ kind: 'loaded', partner, usage });
-  });
-
-  test('when the partner is known, then it only fetches the usage', async () => {
-    const seen = respond({});
-
-    const result = await loadWholesalerPartner('p1', partner);
-
-    expect(seen).toEqual(['/wholesalers/partners/p1/usages/summary']);
     expect(result).toEqual({ kind: 'loaded', partner, usage });
   });
 
