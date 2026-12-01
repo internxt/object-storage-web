@@ -94,7 +94,7 @@ export const WholesalersPartnersTable = ({ partners, isLoading, onDelete, onRena
               <tr
                 key={p.id}
                 style={{ transition: 'background 120ms', cursor: 'pointer' }}
-                onClick={() => navigate(`/wholesalers/partners/${p.id}`, { state: { partner: p } })}
+                onClick={() => navigate(`/wholesalers/partners/${p.id}`)}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = T.gray5;
                 }}
