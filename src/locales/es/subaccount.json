@@ -63,9 +63,11 @@
       "regionLabel": "Región",
       "versioningLabel": "Versionado del bucket",
       "versioningHint": "Cuando el versionado está activado, puedes recuperar y restaurar cualquier versión anterior de un objeto del bucket. Ten en cuenta que las versiones de los objetos se suman al coste total de almacenamiento de datos.",
-      "objectLockLabel": "Bloqueo de objetos",
+      "objectLockLabel": "Bloqueo de objetos (inmutabilidad)",
       "objectLockVersioningRequired": "(El versionado debe estar activado) ",
       "objectLockHint": "Al activar el bloqueo de objetos podrás evitar que los objetos se sobrescriban o eliminen durante un tiempo determinado. Al activar esta opción, la función de bloqueo de objetos quedará activada de forma permanente mientras exista el bucket.",
+      "objectLockWarningTitle": "Importante:",
+      "objectLockWarning": "El bloqueo de objetos solo se puede activar ahora, al crear el bucket. Después no se podrá activar ni desactivar.",
       "bucketNameTakenError": "El nombre de bucket solicitado no está disponible. El espacio de nombres de buckets es compartido por todos los usuarios del sistema. Elige un nombre diferente e inténtalo de nuevo.",
       "createError": "No se pudo crear el bucket. Inténtalo de nuevo."
     }
@@ -458,7 +460,7 @@
     "path": "Ruta",
     "versionId": "ID de versión",
     "showAllVersions": "Mostrar todas las versiones",
-    "objectLocking": "Bloqueo de objetos",
+    "objectLocking": "Bloqueo de objetos (inmutabilidad)",
     "notLocked": "Sin bloquear",
     "mode": "Modo: {{mode}}",
     "retainUntil": "Retener hasta: {{date}} ({{tz}})",
@@ -499,8 +501,10 @@
     "enabledDescription": "El versionado permite conservar varias variantes de un objeto en el mismo bucket. Puedes usarlo para preservar, recuperar y restaurar cada versión de cada objeto almacenado en tu bucket. Con el versionado, puedes recuperarte fácilmente tanto de acciones involuntarias de los usuarios como de fallos en las aplicaciones."
   },
   "objectLockingControl": {
-    "title": "Bloqueo de objetos",
-    "notEnabledAtCreationDescription": "El bloqueo de objetos debe activarse en el momento de crear el bucket. Los buckets que usan bloqueo de objetos también deben tener el versionado activado.",
+    "title": "Bloqueo de objetos (inmutabilidad)",
+    "statusActive": "Activo",
+    "statusInactive": "No activo",
+    "notEnabledAtCreationDescription": "Este bucket se creó sin bloqueo de objetos, por lo que ya no se puede activar. Para usarlo, crea un bucket nuevo con el bloqueo de objetos activado. Los buckets con bloqueo de objetos también deben tener el versionado activado.",
     "description": "Los objetos de este bucket están sujetos a los modos de retención definidos a nivel de bucket u objeto.",
     "enableRetentionLabel": "Activar retención de objetos a nivel de bucket",
     "applyNoticeDescription": "Esta configuración se aplicará automáticamente a todos los objetos nuevos que se coloquen en el bucket después de confirmar los ajustes.",
