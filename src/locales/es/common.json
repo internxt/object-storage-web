@@ -42,7 +42,8 @@
       "lowercase": "Al menos una letra minúscula",
       "uppercase": "Al menos una letra mayúscula",
       "digit": "Al menos un dígito",
-      "specialChar": "Al menos un carácter especial (!@#$%^&* etc.)",
+      "specialChar": "Al menos un carácter especial ({{symbols}})",
+      "allowedChars": "Solo letras sin acentos, dígitos y símbolos, sin espacios",
       "maxLength": "Como máximo {{count}} caracteres"
     }
   },
