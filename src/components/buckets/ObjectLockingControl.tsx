@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { WarningIcon } from '@phosphor-icons/react';
 import { Switch } from '../Switch';
 import Button from '../Button';
 import { RetentionMode } from '../../services/s3.service';
@@ -84,15 +85,29 @@ export const ObjectLockingControl = ({
   const inputClass =
     'box-border w-full h-10 px-3 rounded-lg border border-gray-20 bg-gray-10 text-sm text-gray-100 outline-none';
 
+  const statusBadge = (
+    <span
+      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+        lockEnabledAtCreation ? 'bg-[#dcfce7] text-[#15803d]' : 'bg-gray-10 text-gray-60'
+      }`}
+    >
+      {t(lockEnabledAtCreation ? 'objectLockingControl.statusActive' : 'objectLockingControl.statusInactive')}
+    </span>
+  );
+
   if (!lockEnabledAtCreation) {
     return (
       <div className="flex max-w-[480px] flex-col gap-2">
-        <span className="text-xs font-medium uppercase tracking-[0.04em] text-gray-60">
+        <span className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.04em] text-gray-60">
           {t('objectLockingControl.title')}
+          {statusBadge}
         </span>
-        <p className="m-0 text-[13px] leading-normal text-gray-60">
-          {t('objectLockingControl.notEnabledAtCreationDescription')}
-        </p>
+        <div role="note" className="flex items-start gap-2 rounded-lg border border-orange/40 bg-orange/10 p-3">
+          <WarningIcon size={16} weight="fill" className="mt-px shrink-0 text-orange" />
+          <p className="m-0 text-[13px] leading-normal text-gray-100">
+            {t('objectLockingControl.notEnabledAtCreationDescription')}
+          </p>
+        </div>
       </div>
     );
   }
@@ -102,8 +117,9 @@ export const ObjectLockingControl = ({
 
   return (
     <div className="flex max-w-[480px] flex-col gap-3.5">
-      <span className="text-xs font-medium uppercase tracking-[0.04em] text-gray-60">
+      <span className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.04em] text-gray-60">
         {t('objectLockingControl.title')}
+        {statusBadge}
       </span>
 
       <p className="m-0 text-[13px] leading-normal text-gray-60">{t('objectLockingControl.description')}</p>

@@ -66,6 +66,8 @@
       "objectLockLabel": "Object Locking",
       "objectLockVersioningRequired": "(Versioning must be enabled) ",
       "objectLockHint": "Enabling Object lock will allow you to prevent objects from being overwritten or deleted for a fixed amount of time. Toggling this box will permanently enable Object lock functionality for the duration of the bucket's existence.",
+      "objectLockWarningTitle": "Important:",
+      "objectLockWarning": "Object Locking can only be enabled now, while the bucket is created. It cannot be enabled or disabled afterwards.",
       "bucketNameTakenError": "The requested bucket name is not available. The bucket namespace is shared by all users of the system. Please select a different name and try again.",
       "createError": "Could not create the bucket. Please try again."
     }
@@ -500,7 +502,9 @@
   },
   "objectLockingControl": {
     "title": "Object Locking",
-    "notEnabledAtCreationDescription": "Object Lock must be enabled at the time a bucket is created. Buckets using Object Lock must also have Versioning enabled.",
+    "statusActive": "Active",
+    "statusInactive": "Not active",
+    "notEnabledAtCreationDescription": "This bucket was created without Object Locking, so it cannot be enabled now. To use it, create a new bucket with Object Locking turned on. Buckets using Object Lock must also have Versioning enabled.",
     "description": "Objects placed in this bucket are subject to retention modes set at the bucket or object level.",
     "enableRetentionLabel": "Enable Bucket-Level Object Retention",
     "applyNoticeDescription": "These settings will automatically apply to all new objects placed into the bucket after you confirm the settings.",
