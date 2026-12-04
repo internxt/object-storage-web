@@ -1,34 +1,14 @@
-import { act, createElement } from 'react';
-import { createRoot } from 'react-dom/client';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import dayjs from 'dayjs';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { usePartnerMonthlyUsage } from './usePartnerMonthlyUsage';
 import { wholesalersService, PartnerMonthlyUsageChunk } from '../services/wholesalers.service';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 type HookResult = ReturnType<typeof usePartnerMonthlyUsage>;
 
-async function settle() {
-  for (let i = 0; i < 10; i++) {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-  }
-}
-
-const cleanups: (() => void)[] = [];
-
 async function renderUsageHook(partnerId = 'p1') {
-  const result: { current: HookResult } = { current: undefined as unknown as HookResult };
-  const Probe = () => {
-    result.current = usePartnerMonthlyUsage(partnerId);
-    return null;
-  };
-  const root = createRoot(document.createElement('div'));
-  await act(async () => root.render(createElement(Probe)));
-  cleanups.push(() => act(() => root.unmount()));
-  await settle();
+  const { result } = renderHook(() => usePartnerMonthlyUsage(partnerId));
+  await waitFor(() => expect(result.current.loading).toBe(false));
   return result;
 }
 
@@ -52,7 +32,6 @@ const months = (result: { current: HookResult }) => result.current.items.map((it
 
 describe('usePartnerMonthlyUsage', () => {
   afterEach(() => {
-    cleanups.splice(0).forEach((cleanup) => cleanup());
     vi.restoreAllMocks();
   });
 
@@ -133,8 +112,8 @@ describe('usePartnerMonthlyUsage', () => {
     expect(result.current).toMatchObject({ failed: true, loading: false });
     expect(months(result)).toEqual(['2026-11']);
 
-    await act(async () => result.current.retry());
-    await settle();
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.loading).toBe(false));
 
     expect(server.mock.calls[2][1]).toEqual({ to: '2026-10', months: 3 });
     expect(result.current).toMatchObject({ failed: false, loading: false, hasOlderMonths: false });
