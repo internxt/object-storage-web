@@ -6,6 +6,7 @@ import { LoginPageView } from './LoginPageView';
 import { renderWithProviders } from '../../testing/render';
 import { apiError } from '../../testing/api-error';
 import { CaptchaUnavailableError } from '../../services/captcha.service';
+import { submitCredentials, submitTwoFactorCode } from '../../testing/login';
 
 type Props = ComponentProps<typeof LoginPageView>;
 
@@ -23,12 +24,6 @@ function renderLogin(props: Partial<Props> = {}, route = '/login') {
 }
 
 const logInButton = () => screen.getByRole('button', { name: 'Log in' });
-
-async function submitCredentials(user: ReturnType<typeof renderLogin>['user']) {
-  await user.type(screen.getByPlaceholderText('Email'), 'user@internxt.com');
-  await user.type(screen.getByPlaceholderText('Password'), 'secret');
-  await user.click(logInButton());
-}
 
 describe('LoginPageView', () => {
   describe('form', () => {
@@ -171,8 +166,7 @@ describe('LoginPageView', () => {
       const { user } = renderLogin({ logIn, supportsTwoFactor: true });
 
       await submitCredentials(user);
-      await user.type(await screen.findByPlaceholderText('6-digit code'), '000000');
-      await user.click(screen.getByRole('button', { name: 'Verify' }));
+      await submitTwoFactorCode(user, '000000');
 
       expect(await screen.findByText('Invalid code')).toBeInTheDocument();
       expect(screen.getByPlaceholderText('6-digit code')).toBeInTheDocument();
