@@ -15,7 +15,7 @@ export interface CreateAccountModalProps {
   onSubmit: SubmitAccount;
 }
 
-interface CreateAccountModalSpec {
+export interface CreateAccountModalSpec {
   render: (props: CreateAccountModalProps) => ReactElement;
   placeholders: { name: string; email: string; password: string };
   fillRest?: (user: UserEvent) => Promise<void>;
@@ -24,7 +24,7 @@ interface CreateAccountModalSpec {
   closesOnCreate: boolean;
 }
 
-export function describeCreateAccountModalContract(spec: CreateAccountModalSpec) {
+export function createAccountModalHelpers(spec: CreateAccountModalSpec) {
   function setup(onSubmit = vi.fn<SubmitAccount>().mockResolvedValue(undefined)) {
     const onClose = vi.fn();
     const result = renderWithProviders(spec.render({ isOpen: true, onClose, onSubmit }));
@@ -41,6 +41,12 @@ export function describeCreateAccountModalContract(spec: CreateAccountModalSpec)
     await user.type(field('password'), VALID_PASSWORD);
     await spec.fillRest?.(user);
   }
+
+  return { setup, field, createButton, fillValid };
+}
+
+export function describeCreateAccountModalContract(spec: CreateAccountModalSpec) {
+  const { setup, field, createButton, fillValid } = createAccountModalHelpers(spec);
 
   async function submitRejectedWith(error: unknown) {
     const { user } = setup(vi.fn<SubmitAccount>().mockRejectedValue(error));
