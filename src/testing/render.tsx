@@ -121,11 +121,11 @@ function buildWrapper(options: ProvidersOptions) {
 /**
  * Renders `ui` inside a MemoryRouter, the app's i18n instance, branding and whichever console
  * contexts the test overrides (with `vi.fn()` defaults for everything not overridden).
- * Returns RTL's result plus a `user` from `userEvent.setup()`.
+ * Returns RTL's result plus a `user` from `userEvent.setup({ delay: null })`.
  */
 export function renderWithProviders(ui: ReactElement, options: ProvidersOptions & Omit<RenderOptions, 'wrapper'> = {}) {
   const { route, path, routes, management, partners, wholesalers, subAccount, branding, ...renderOptions } = options;
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const wrapper = buildWrapper({ route, path, routes, management, partners, wholesalers, subAccount, branding });
   return { user, ...render(ui, { wrapper, ...renderOptions }) };
 }
