@@ -8,6 +8,12 @@
     "delete": "Delete",
     "save": "Save"
   },
+  "listStates": {
+    "retry": "Try again",
+    "unavailable": "Unavailable",
+    "genericError": "Something went wrong. Please try again.",
+    "loadingAriaLabel": "Loading"
+  },
   "shared": {
     "loadingBrandingAriaLabel": "Loading console branding"
   },
@@ -46,7 +52,7 @@
     "bucketActionsLabel": "Bucket actions",
     "view": "View",
     "deleteBucket": "Delete bucket",
-    "loading": "Loading buckets…",
+    "loadError": "Couldn't load your buckets",
     "noBucketsFound": "No buckets found",
     "tryDifferentSearch": "Try a different search term",
     "statBucketsHint_one": "In {{count}} region",
@@ -108,7 +114,7 @@
     "columnLastModified": "Last modified",
     "columnVersionId": "Version ID",
     "selectAll": "Select all",
-    "loadingObjects": "Loading objects…",
+    "loadError": "Couldn't load this folder",
     "loadingConfig": "Loading bucket configuration…",
     "fieldBucketName": "Bucket name",
     "fieldRegion": "Region",
@@ -155,7 +161,6 @@
   "shares": {
     "title": "Shared",
     "searchPlaceholder": "Search shared links...",
-    "loading": "Loading shared links…",
     "emptyDefault": "No shared links yet",
     "emptyFiltered": "No shared links found",
     "emptyFilteredHint": "Try a different search term",
@@ -355,7 +360,7 @@
     "columnActiveStorage": "Active storage (TB)",
     "columnDeletedStorage": "Deleted storage (TB)",
     "columnActiveObjects": "Active objects",
-    "loading": "Loading usage data…",
+    "loadError": "Couldn't load usage data",
     "empty": "No usage data for this period",
     "emptyHint": "Try expanding the date range."
   },

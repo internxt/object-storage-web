@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import notificationsService from '../../services/notifications.service';
 import { apiErrorMessage } from '../../utils/apiError';
@@ -9,6 +9,7 @@ import { shareService, ShareListItem } from '../services/share.service';
 import { usePublicSharingEnabled } from '../hooks/usePublicSharingEnabled';
 import { SharesTable } from '../components/shares/SharesTable';
 import { shareResourcePath } from '../components/shares/constants';
+import { toListStatus } from '../hooks/listLoad';
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100];
 const DEFAULT_PAGE_SIZE = 100;
@@ -20,7 +21,8 @@ export const SubAccountSharedPage = () => {
   const [shares, setShares] = useState<ShareListItem[]>([]);
   const isPublicSharingEnabled = usePublicSharingEnabled(entityId).isEnabled === true;
   const [isTogglingVisibility, setIsTogglingVisibility] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(Boolean(entityId));
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [search, setSearch] = useState('');
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
@@ -42,18 +44,21 @@ export const SubAccountSharedPage = () => {
     }
   };
 
-  useEffect(() => {
+  const loadShares = useCallback(() => {
     if (!entityId) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsLoading(true);
+    setLoadError(null);
     shareService
       .listShares(entityId)
       .then(setShares)
-      .catch((err) => {
-        notificationsService.error({ text: apiErrorMessage(err, t('shares.loadError')) });
-      })
+      .catch(setLoadError)
       .finally(() => setIsLoading(false));
-  }, [entityId, t]);
+  }, [entityId]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadShares();
+  }, [loadShares]);
 
   const canToggleVisibility = (share: ShareListItem) =>
     isPublicSharingEnabled && (isAdmin || share.memberId === memberId);
@@ -122,7 +127,9 @@ export const SubAccountSharedPage = () => {
       <SharesTable
         shares={pagedShares}
         totalCount={filteredShares.length}
-        isLoading={isLoading}
+        status={toListStatus(isLoading, loadError)}
+        loadErrorMessage={apiErrorMessage(loadError, t('listStates.genericError'))}
+        onRetry={loadShares}
         search={search}
         onSearchChange={onSearchChange}
         onRevoke={setShareToRevoke}

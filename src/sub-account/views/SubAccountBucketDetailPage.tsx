@@ -48,6 +48,8 @@ import { useSubAccount } from '../context/useSubAccount';
 import { DeleteBucketConfirmModal } from '../components/DeleteBucketConfirmModal';
 import { RetentionConfirmModal } from '../components/RetentionConfirmModal';
 import { ShareModal } from '../components/ShareModal';
+import { ListErrorState, ListSkeletonRows, StatPlaceholder } from '../components/ListStates';
+import { useS3ListLoad } from '../hooks/listLoad';
 import { T, shadow, text } from '../tokens';
 import { S3Client } from '@aws-sdk/client-s3';
 
@@ -513,7 +515,7 @@ export const SubAccountBucketDetailPage = () => {
   const prefix = searchParams.get('prefix') ?? '';
 
   const { entityId, memberId, isAdmin } = useSubAccount();
-  const { credentials } = useSubAccountS3Client(entityId, memberId);
+  const { credentials, error: credentialsError, retry: retryCredentials } = useSubAccountS3Client(entityId, memberId);
 
   const [endpointParam] = useState(() => searchParams.get('endpoint'));
   const [regionParam] = useState(() => searchParams.get('region'));
@@ -534,7 +536,8 @@ export const SubAccountBucketDetailPage = () => {
 
   const [activeTab, setActiveTab] = useState<'objects' | 'properties'>('objects');
   const [objects, setObjects] = useState<S3Object[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [objectsError, setObjectsError] = useState<unknown>(null);
   const [selectedVersions, setSelectedVersions] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState('');
   const [showVersions, setShowVersions] = useLocalStorage('showVersions', false);
@@ -850,6 +853,7 @@ export const SubAccountBucketDetailPage = () => {
   const loadObjects = async (s3: S3Client) => {
     if (!bucketName) return;
     setIsLoading(true);
+    setObjectsError(null);
     setSelectedVersions(new Set());
     try {
       if (showVersions) {
@@ -875,12 +879,28 @@ export const SubAccountBucketDetailPage = () => {
         recordPage(result);
       }
     } catch (err) {
-      const msg = isAccessDeniedError(err) ? t('bucketDetail.insufficientPermissions') : (err as Error).message;
-      notificationsService.error({ text: msg });
+      setObjectsError(err);
     } finally {
       setIsLoading(false);
     }
   };
+
+  const {
+    status: objectsStatus,
+    error: objectsLoadError,
+    message: objectsLoadMessage,
+    retry: retryLoadObjects,
+  } = useS3ListLoad({
+    credentialsError,
+    retryCredentials,
+    isLoading,
+    listError: objectsError,
+    reload: () => client && loadObjects(client),
+    fallbackMessage: t('listStates.genericError'),
+  });
+  const objectsLoadErrorMessage = isAccessDeniedError(objectsLoadError)
+    ? t('bucketDetail.insufficientPermissions')
+    : objectsLoadMessage;
 
   const navigateToPrefix = (newPrefix: string) => {
     const next: Record<string, string> = {};
@@ -1312,7 +1332,11 @@ export const SubAccountBucketDetailPage = () => {
                       fontVariantNumeric: 'tabular-nums',
                     }}
                   >
-                    {t('bucketDetail.objectCount', { count: displayObjects.length })}
+                    {objectsStatus === 'error' ? null : objectsStatus === 'loading' ? (
+                      <StatPlaceholder status="loading" width={64} height={12} />
+                    ) : (
+                      t('bucketDetail.objectCount', { count: displayObjects.length })
+                    )}
                   </span>
                   <Switch
                     label={t('bucketDetail.showVersions')}
@@ -1385,10 +1409,23 @@ export const SubAccountBucketDetailPage = () => {
               </div>
 
               {/* Rows / states */}
-              {isLoading ? (
-                <div style={{ padding: '40px 20px', textAlign: 'center', color: T.gray50, fontSize: 14 }}>
-                  {t('bucketDetail.loadingObjects')}
-                </div>
+              {objectsStatus === 'error' ? (
+                <ListErrorState
+                  title={t('bucketDetail.loadError')}
+                  message={objectsLoadErrorMessage}
+                  onRetry={retryLoadObjects}
+                />
+              ) : objectsStatus === 'loading' ? (
+                <ListSkeletonRows
+                  cells={
+                    showVersions
+                      ? ['checkbox', 'icon', 'text', 'text', 'text', 'none']
+                      : ['checkbox', 'icon', 'text', 'text', 'none']
+                  }
+                  gridTemplateColumns={showVersions ? GRID_COLS_VERSIONS : GRID_COLS}
+                  rowHeight={52}
+                  padding="0 16px"
+                />
               ) : displayObjects.length === 0 ? (
                 <EmptyState
                   searchQuery={searchQuery}

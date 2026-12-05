@@ -1,5 +1,6 @@
 import type { BODY_STATE } from '../../../components/settings/MembersTable';
 import { ShareListItem } from '../../services/share.service';
+import { ListStatus } from '../../hooks/listLoad';
 
 export const NO_VALUE = '—';
 
@@ -21,7 +22,7 @@ export const shareTypeLabelKey = (share: ShareListItem) => (share.isFolder ? 'sh
 export const shareAccessLabelKey = (share: ShareListItem) =>
   share.isPublic ? 'shares.accessPublic' : 'shares.accessMembers';
 
-export const toBodyState = (isLoading: boolean, count: number): BODY_STATE => {
-  if (isLoading) return 'loading';
+export const toBodyState = (status: ListStatus, count: number): BODY_STATE | 'error' => {
+  if (status !== 'ready') return status;
   return count === 0 ? 'empty' : 'items';
 };

@@ -1,4 +1,4 @@
-import { CSSProperties, useState } from 'react';
+import { CSSProperties, ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalendarBlankIcon, DownloadSimpleIcon, InfoIcon } from '@phosphor-icons/react';
 import dayjs from 'dayjs';
@@ -6,6 +6,9 @@ import { useSubAccount } from '../context/useSubAccount';
 import { T, shadow, text } from '../tokens';
 import { Pagination } from '../../components/Pagination';
 import { useUsageData, UsageRecord, PAGE_SIZE_OPTIONS, MAX_RANGE_MONTHS } from '../hooks/useUsageData';
+import { ListErrorState, ListSkeletonRows, StatPlaceholder } from '../components/ListStates';
+import { ListStatus, toListStatus } from '../hooks/listLoad';
+import { apiErrorMessage } from '../../utils/apiError';
 
 const TB = 1e12;
 
@@ -92,10 +95,10 @@ interface StatItem {
   label: string;
   value: string;
   unit?: string;
-  hint: string;
+  hint: ReactNode;
 }
 
-const StatStrip = ({ stats }: { stats: StatItem[] }) => (
+const StatStrip = ({ stats, status }: { stats: StatItem[]; status: ListStatus }) => (
   <div style={{ ...cardStyle, display: 'flex' }}>
     {stats.map((s, i) => (
       <div
@@ -124,9 +127,9 @@ const StatStrip = ({ stats }: { stats: StatItem[] }) => (
               fontVariantNumeric: 'tabular-nums',
             }}
           >
-            {s.value}
+            {status === 'ready' ? s.value : <StatPlaceholder status={status} width={96} height={32} />}
           </span>
-          {s.unit && <span style={{ fontSize: 14, color: T.gray60 }}>{s.unit}</span>}
+          {s.unit && status === 'ready' && <span style={{ fontSize: 14, color: T.gray60 }}>{s.unit}</span>}
         </p>
         <p style={{ fontSize: 13, color: T.gray60 }}>{s.hint}</p>
       </div>
@@ -218,6 +221,8 @@ export const UsageView = () => {
     handleFromChange,
     handleToChange,
     isLoading,
+    error,
+    retry,
     sorted,
     paged,
     totals,
@@ -227,6 +232,17 @@ export const UsageView = () => {
     goToPrevPage,
     goToNextPage,
   } = useUsageData(entityId);
+
+  const status = toListStatus(isLoading, error);
+
+  const objectsHint =
+    status === 'ready' ? (
+      t('usage.statActiveObjectsHint', { count: totals.objects.toLocaleString('en-US') })
+    ) : status === 'loading' ? (
+      <StatPlaceholder status="loading" width={100} height={12} />
+    ) : (
+      t('listStates.unavailable')
+    );
 
   const stats: StatItem[] = [
     {
@@ -244,7 +260,7 @@ export const UsageView = () => {
     {
       label: t('usage.statActiveObjects'),
       value: fmtObjects(totals.objects),
-      hint: t('usage.statActiveObjectsHint', { count: totals.objects.toLocaleString('en-US') }),
+      hint: objectsHint,
     },
   ];
 
@@ -269,7 +285,7 @@ export const UsageView = () => {
         padding: '8px 0 32px',
       }}
     >
-      <StatStrip stats={stats} />
+      <StatStrip stats={stats} status={status} />
 
       {/* Account Usage card */}
       <div style={{ ...cardStyle, overflow: 'hidden' }}>
@@ -391,10 +407,14 @@ export const UsageView = () => {
         </div>
 
         {/* Rows */}
-        {isLoading ? (
-          <div style={{ padding: '40px 24px', textAlign: 'center', color: T.gray50, fontSize: 14 }}>
-            {t('usage.loading')}
-          </div>
+        {status === 'error' ? (
+          <ListErrorState
+            title={t('usage.loadError')}
+            message={apiErrorMessage(error, t('listStates.genericError'))}
+            onRetry={retry}
+          />
+        ) : status === 'loading' ? (
+          <ListSkeletonRows cells={['text', 'text', 'text', 'text']} gridTemplateColumns={GRID} rowHeight={52} />
         ) : sorted.length === 0 ? (
           <div style={{ padding: '56px 24px', textAlign: 'center' }}>
             <p style={{ fontSize: 14, fontWeight: 500, color: T.gray80, margin: 0 }}>{t('usage.empty')}</p>
