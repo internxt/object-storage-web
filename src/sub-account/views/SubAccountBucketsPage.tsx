@@ -1,7 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { DotsThreeVerticalIcon, EyeIcon, HardDrivesIcon, PlusIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react';
+import {
+  DotsThreeVerticalIcon,
+  EyeIcon,
+  HardDrivesIcon,
+  PlusIcon,
+  TrashIcon,
+  WarningIcon,
+} from '@phosphor-icons/react';
 import { s3Service } from '../../services/s3.service';
 import notificationsService from '../../services/notifications.service';
 import { SubAccountRegion } from '../../services/buckets.service';
@@ -20,6 +27,8 @@ import subAccountAxios from '../core/sub-account-axios';
 import { S3Credentials } from '../services/sub-account-s3-credentials.service';
 import { subAccountBucketsService } from '../services/sub-account-buckets.service';
 import { apiErrorMessage, hasApiErrorStatus } from '../../utils/apiError';
+import { ListErrorState, ListSkeletonRows, StatPlaceholder } from '../components/ListStates';
+import { ListStatus, useS3ListLoad } from '../hooks/listLoad';
 import { Pagination } from '../../components/Pagination';
 import { DeleteBucketConfirmModal } from '../components/DeleteBucketConfirmModal';
 import { BucketLoggingSetup } from '../../components/buckets/BucketLoggingSetup';
@@ -47,7 +56,8 @@ const createRegionS3Client = (endpoint: string, region: string, credentials: S3C
 interface StatItem {
   label: string;
   value: string;
-  hint: string;
+  hint: ReactNode;
+  status?: ListStatus;
 }
 
 const StatStrip = ({ stats }: { stats: StatItem[] }) => (
@@ -91,7 +101,7 @@ const StatStrip = ({ stats }: { stats: StatItem[] }) => (
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          {s.value}
+          {s.status && s.status !== 'ready' ? <StatPlaceholder status={s.status} width={48} height={30} /> : s.value}
         </p>
         <p style={{ fontSize: 13, color: T.gray50 }}>{s.hint}</p>
       </div>
@@ -221,7 +231,9 @@ interface BucketsTableProps {
   buckets: BucketRecord[];
   totalCount: number;
   regions: SubAccountRegion[];
-  isLoading: boolean;
+  status: ListStatus;
+  loadErrorMessage: string;
+  onRetry: () => void;
   search: string;
   onSearchChange: (v: string) => void;
   onOpen: (bucket: BucketRecord) => void;
@@ -233,7 +245,9 @@ const BucketsTable = ({
   buckets,
   totalCount,
   regions,
-  isLoading,
+  status,
+  loadErrorMessage,
+  onRetry,
   search,
   onSearchChange,
   onOpen,
@@ -265,7 +279,13 @@ const BucketsTable = ({
         <div>
           <p style={{ fontSize: 16, fontWeight: 600, color: T.gray100 }}>{t('buckets.title')}</p>
           <p style={{ fontSize: 13, color: T.gray50, marginTop: 2 }}>
-            {t('buckets.totalCount', { count: totalCount })}
+            {status === 'ready' ? (
+              t('buckets.totalCount', { count: totalCount })
+            ) : status === 'loading' ? (
+              <StatPlaceholder status="loading" width={64} height={12} />
+            ) : (
+              ' '
+            )}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -319,10 +339,10 @@ const BucketsTable = ({
       </div>
 
       {/* Body */}
-      {isLoading ? (
-        <div style={{ padding: '40px 24px', textAlign: 'center', color: T.gray50, fontSize: 14 }}>
-          {t('buckets.loading')}
-        </div>
+      {status === 'loading' ? (
+        <ListSkeletonRows cells={['tile', 'text', 'text', 'none']} gridTemplateColumns={GRID} rowHeight={56} />
+      ) : status === 'error' ? (
+        <ListErrorState title={t('buckets.loadError')} message={loadErrorMessage} onRetry={onRetry} />
       ) : buckets.length === 0 ? (
         <div style={{ padding: '56px 24px', textAlign: 'center' }}>
           <p style={{ fontSize: 14, fontWeight: 500, color: T.gray80 }}>{t('buckets.noBucketsFound')}</p>
@@ -579,10 +599,16 @@ export const SubAccountBucketsPage = () => {
   const { t } = useTranslation('subaccount');
   const navigate = useNavigate();
   const { entityId, memberId } = useSubAccount();
-  const { client, credentials } = useSubAccountS3Client(entityId, memberId);
+  const {
+    client,
+    credentials,
+    error: credentialsError,
+    retry: retryCredentials,
+  } = useSubAccountS3Client(entityId, memberId);
 
   const [allBuckets, setAllBuckets] = useState<BucketRecord[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [bucketsError, setBucketsError] = useState<unknown>(null);
   const [search, setSearch] = useState('');
   const [regions, setRegions] = useState<SubAccountRegion[]>([]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -631,6 +657,7 @@ export const SubAccountBucketsPage = () => {
     bucketsAbortRef.current = controller;
 
     setIsLoading(true);
+    setBucketsError(null);
     try {
       const buckets = await fetchAllBuckets(s3Client, controller.signal);
       setAllBuckets(
@@ -642,7 +669,7 @@ export const SubAccountBucketsPage = () => {
       );
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
-        notificationsService.error({ text: (err as Error).message });
+        setBucketsError(err);
       }
     } finally {
       if (bucketsAbortRef.current === controller) {
@@ -691,11 +718,32 @@ export const SubAccountBucketsPage = () => {
     [filteredBuckets, pageNumber, pageSize],
   );
 
+  const {
+    status: listStatus,
+    message: loadErrorMessage,
+    retry: retryLoad,
+  } = useS3ListLoad({
+    credentialsError,
+    retryCredentials,
+    isLoading,
+    listError: bucketsError,
+    reload: () => client && refreshBuckets(client),
+    fallbackMessage: t('listStates.genericError'),
+  });
+
   const stats: StatItem[] = [
     {
       label: t('buckets.title'),
       value: String(allBuckets.length),
-      hint: t('buckets.statBucketsHint', { count: regionCount }),
+      hint:
+        listStatus === 'ready' ? (
+          t('buckets.statBucketsHint', { count: regionCount })
+        ) : listStatus === 'loading' ? (
+          <StatPlaceholder status="loading" width={88} height={12} />
+        ) : (
+          t('listStates.unavailable')
+        ),
+      status: listStatus,
     },
     { label: t('buckets.statObjectsStored'), value: '—', hint: t('buckets.statObjectsStoredHint') },
     { label: t('buckets.statUsedStorage'), value: '—', hint: t('buckets.statUsedStorageHint') },
@@ -750,7 +798,9 @@ export const SubAccountBucketsPage = () => {
         buckets={pagedBuckets}
         totalCount={filteredBuckets.length}
         regions={regions}
-        isLoading={isLoading}
+        status={listStatus}
+        loadErrorMessage={loadErrorMessage}
+        onRetry={retryLoad}
         search={search}
         onSearchChange={onSearchChange}
         onOpen={handleOpen}
@@ -766,7 +816,7 @@ export const SubAccountBucketsPage = () => {
         hasNextPage={pageNumber < pageCount}
         onPrev={() => setPageNumber((n) => Math.max(1, n - 1))}
         onNext={() => setPageNumber((n) => Math.min(pageCount, n + 1))}
-        isLoading={isLoading}
+        isLoading={listStatus === 'loading'}
       />
       <CreateBucketModal
         isOpen={isCreateOpen}
