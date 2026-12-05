@@ -1,36 +1,13 @@
-import { act, createElement } from 'react';
-import { createRoot } from 'react-dom/client';
+import { act } from 'react';
 import dayjs from 'dayjs';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { usePartnerMonthlyUsage } from './usePartnerMonthlyUsage';
 import { wholesalersService, PartnerMonthlyUsageChunk } from '../services/wholesalers.service';
-
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+import { renderHook, settle, unmountHooks } from '../../testing/render-hook';
 
 type HookResult = ReturnType<typeof usePartnerMonthlyUsage>;
 
-async function settle() {
-  for (let i = 0; i < 10; i++) {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-  }
-}
-
-const cleanups: (() => void)[] = [];
-
-async function renderUsageHook(partnerId = 'p1') {
-  const result: { current: HookResult } = { current: undefined as unknown as HookResult };
-  const Probe = () => {
-    result.current = usePartnerMonthlyUsage(partnerId);
-    return null;
-  };
-  const root = createRoot(document.createElement('div'));
-  await act(async () => root.render(createElement(Probe)));
-  cleanups.push(() => act(() => root.unmount()));
-  await settle();
-  return result;
-}
+const renderUsageHook = (partnerId = 'p1') => renderHook(() => usePartnerMonthlyUsage(partnerId));
 
 function mockServer(lastMonth: string, firstMonth: string) {
   return vi
@@ -52,7 +29,7 @@ const months = (result: { current: HookResult }) => result.current.items.map((it
 
 describe('usePartnerMonthlyUsage', () => {
   afterEach(() => {
-    cleanups.splice(0).forEach((cleanup) => cleanup());
+    unmountHooks();
     vi.restoreAllMocks();
   });
 
