@@ -4,10 +4,7 @@ import { subAccountSsoService } from './sub-account-sso.service';
 import subAccountAxios from '../core/sub-account-axios';
 import { mockAdapter } from '../../testing/mock-axios-adapter';
 import { stubLocation } from '../../testing/stub-location';
-
-function fakeJwt(payload: Record<string, unknown>): string {
-  return `header.${btoa(JSON.stringify(payload))}.signature`;
-}
+import { fakeJwt, fakeJwtExpiringIn } from '../../testing/fake-jwt';
 
 describe('subAccountAuthService', () => {
   stubLocation('/subaccount/login');
@@ -167,6 +164,24 @@ describe('subAccountAuthService', () => {
       expect(subAccountAuthService.getAuditLogEnabled()).toBe(false);
       expect(subAccountAuthService.getPartnerId()).toBeNull();
       expect(subAccountAuthService.getEntityCreatedAt()).toBeNull();
+    });
+  });
+
+  describe('isTokenExpired', () => {
+    test('when the exp claim is in the future, then the token is not expired', () => {
+      expect(subAccountAuthService.isTokenExpired(fakeJwtExpiringIn(60))).toBe(false);
+    });
+
+    test('when the exp claim is in the past, then the token is expired', () => {
+      expect(subAccountAuthService.isTokenExpired(fakeJwtExpiringIn(-1))).toBe(true);
+    });
+
+    test('when the token cannot be decoded, then it counts as expired', () => {
+      expect(subAccountAuthService.isTokenExpired('not-a-jwt')).toBe(true);
+    });
+
+    test('when the token has no exp claim, then it is not expired', () => {
+      expect(subAccountAuthService.isTokenExpired(fakeJwt({ role: 'admin' }))).toBe(false);
     });
   });
 });

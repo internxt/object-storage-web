@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -43,6 +43,7 @@ import { Switch } from '../../components/Switch';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { useSubAccountS3Client, useOnS3ClientReadyEffect } from '../hooks/useSubAccountS3Client';
 import { useObjectPagination } from '../hooks/useObjectPagination';
+import { subAccountS3Session } from '../services/sub-account-s3-session';
 import { useFileRetention } from '../hooks/useFileRetention';
 import { useSubAccount } from '../context/useSubAccount';
 import { DeleteBucketConfirmModal } from '../components/DeleteBucketConfirmModal';
@@ -523,16 +524,10 @@ export const SubAccountBucketDetailPage = () => {
   const resolvedEndpoint = endpointParam ?? (credentials ? new URL(credentials.endpoint).host : undefined);
   const resolvedRegion = regionParam ?? credentials?.region;
 
-  const client = useMemo(() => {
-    if (!credentials) return null;
-    return new S3Client({
-      endpoint: `https://${resolvedEndpoint}`,
-      region: resolvedRegion ?? 'us-east-1',
-      credentials: { accessKeyId: credentials.accessKeyId, secretAccessKey: credentials.secretAccessKey },
-      forcePathStyle: true,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [credentials?.accessKeyId]);
+  const client =
+    credentials && resolvedEndpoint
+      ? subAccountS3Session.getClient(credentials, { host: resolvedEndpoint, region: resolvedRegion ?? 'us-east-1' })
+      : null;
 
   const [activeTab, setActiveTab] = useState<'objects' | 'properties'>('objects');
   const [objects, setObjects] = useState<S3Object[]>([]);

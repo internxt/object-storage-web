@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { S3Client } from '@aws-sdk/client-s3';
-import { subAccountS3CredentialsService, S3Credentials } from '../services/sub-account-s3-credentials.service';
+import { S3Credentials } from '../services/sub-account-s3-credentials.service';
+import { subAccountS3Session } from '../services/sub-account-s3-session';
 
 interface S3ClientState {
   client: S3Client | null;
@@ -13,14 +14,20 @@ interface S3ClientResult extends S3ClientState {
   retry: () => void;
 }
 
+const readyState = (credentials: S3Credentials): S3ClientState => ({
+  client: subAccountS3Session.getClient(credentials),
+  credentials,
+  isLoading: false,
+  error: null,
+});
+
+const initialState = (entityId: string | null, memberId: string | null): S3ClientState => {
+  const cached = entityId && memberId ? subAccountS3Session.peekCredentials(entityId, memberId) : null;
+  return cached ? readyState(cached) : { client: null, credentials: null, isLoading: true, error: null };
+};
+
 export const useSubAccountS3Client = (entityId: string | null, memberId: string | null): S3ClientResult => {
-  const [state, setState] = useState<S3ClientState>({
-    client: null,
-    credentials: null,
-    isLoading: true,
-    error: null,
-  });
-  const clientRef = useRef<S3Client | null>(null);
+  const [state, setState] = useState<S3ClientState>(() => initialState(entityId, memberId));
   const [attempt, setAttempt] = useState(0);
 
   const retry = useCallback(() => {
@@ -35,30 +42,19 @@ export const useSubAccountS3Client = (entityId: string | null, memberId: string 
       return;
     }
 
-    subAccountS3CredentialsService
-      .getCredentials(entityId, memberId)
+    let cancelled = false;
+    subAccountS3Session
+      .loadCredentials(entityId, memberId)
       .then((credentials) => {
-        if (clientRef.current) {
-          clientRef.current.destroy();
-        }
-        const client = new S3Client({
-          endpoint: credentials.endpoint,
-          region: credentials.region,
-          credentials: {
-            accessKeyId: credentials.accessKeyId,
-            secretAccessKey: credentials.secretAccessKey,
-          },
-          forcePathStyle: true,
-        });
-        clientRef.current = client;
-        setState({ client, credentials, isLoading: false, error: null });
+        if (cancelled) return;
+        setState((prev) => (prev.credentials === credentials && !prev.isLoading ? prev : readyState(credentials)));
       })
       .catch((error) => {
-        setState({ client: null, credentials: null, isLoading: false, error });
+        if (!cancelled) setState({ client: null, credentials: null, isLoading: false, error });
       });
 
     return () => {
-      clientRef.current?.destroy();
+      cancelled = true;
     };
   }, [entityId, memberId, attempt]);
 

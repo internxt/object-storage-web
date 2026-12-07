@@ -1,5 +1,6 @@
 import { useState, ReactNode, useMemo, useCallback } from 'react';
 import { subAccountAuthService } from '../services/sub-account-auth.service';
+import { subAccountS3Session } from '../services/sub-account-s3-session';
 import { SubAccountContext } from './useSubAccount';
 
 export const SubAccountProvider = ({ children }: { children: ReactNode }) => {
@@ -37,6 +38,7 @@ export const SubAccountProvider = ({ children }: { children: ReactNode }) => {
 
   const logOut = () => {
     subAccountAuthService.logOut();
+    subAccountS3Session.clear();
     setIsAuthenticated(false);
     setIsAdmin(false);
     setSsoEnabled(false);
