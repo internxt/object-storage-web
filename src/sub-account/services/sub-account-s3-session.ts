@@ -14,12 +14,15 @@ let boundToken: string | null = null;
 
 const memberKey = (entityId: string, memberId: string) => `${entityId}:${memberId}`;
 
-const followLogin = () => {
+const isBoundToCurrentLogin = () => {
   const token = subAccountAuthService.getToken();
-  const isValid = !!token && !subAccountAuthService.isTokenExpired(token);
-  if (token !== boundToken || !isValid) {
+  return !!token && token === boundToken && !subAccountAuthService.isTokenExpired(token);
+};
+
+const followLogin = () => {
+  if (!isBoundToCurrentLogin()) {
     clear();
-    boundToken = token;
+    boundToken = subAccountAuthService.getToken();
   }
 };
 
@@ -45,10 +48,8 @@ const loadCredentials = (entityId: string, memberId: string): Promise<S3Credenti
   return request;
 };
 
-const peekCredentials = (entityId: string, memberId: string): S3Credentials | null => {
-  followLogin();
-  return resolvedCredentials.get(memberKey(entityId, memberId)) ?? null;
-};
+const peekCredentials = (entityId: string, memberId: string): S3Credentials | null =>
+  isBoundToCurrentLogin() ? (resolvedCredentials.get(memberKey(entityId, memberId)) ?? null) : null;
 
 const replaceCredentials = (entityId: string, memberId: string, credentials: S3Credentials) => {
   followLogin();

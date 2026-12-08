@@ -123,7 +123,7 @@ function getPartnerId(): string | null {
 function isTokenExpired(token: string): boolean {
   try {
     const { exp } = JSON.parse(atob(token.split('.')[1]));
-    return typeof exp === 'number' && !dayjs().isBefore(dayjs.unix(exp));
+    return typeof exp !== 'number' || !dayjs().isBefore(dayjs.unix(exp));
   } catch {
     return true;
   }

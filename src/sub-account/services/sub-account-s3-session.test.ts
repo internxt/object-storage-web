@@ -68,6 +68,18 @@ describe('subAccountS3Session', () => {
       expect(subAccountS3Session.getClient(credentials)).toBe(pageClient);
     });
 
+    test('when peeking under another login, then nothing is served and the cache is left untouched', async () => {
+      const token = subAccountAuthService.getToken()!;
+      vi.spyOn(subAccountS3CredentialsService, 'getCredentials').mockResolvedValue(credentials);
+      await subAccountS3Session.loadCredentials('sa1', 'm1');
+
+      subAccountAuthService.setToken(fakeJwtExpiringIn(3600, { memberId: 'm2' }));
+      expect(subAccountS3Session.peekCredentials('sa1', 'm1')).toBeNull();
+
+      subAccountAuthService.setToken(token);
+      expect(subAccountS3Session.peekCredentials('sa1', 'm1')).toBe(credentials);
+    });
+
     test('when there is no token, then nothing is cached', async () => {
       localStorage.clear();
       const getCredentials = vi.spyOn(subAccountS3CredentialsService, 'getCredentials').mockResolvedValue(credentials);

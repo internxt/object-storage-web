@@ -180,8 +180,8 @@ describe('subAccountAuthService', () => {
       expect(subAccountAuthService.isTokenExpired('not-a-jwt')).toBe(true);
     });
 
-    test('when the token has no exp claim, then it is not expired', () => {
-      expect(subAccountAuthService.isTokenExpired(fakeJwt({ role: 'admin' }))).toBe(false);
+    test('when the token has no exp claim, then it is expired', () => {
+      expect(subAccountAuthService.isTokenExpired(fakeJwt({ role: 'admin' }))).toBe(true);
     });
   });
 });
