@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, DownloadSimpleIcon } from '@phosphor-icons/react';
 import { wholesalersService, WholesalerPartner, WholesalerUsageSummary } from '../services/wholesalers.service';
 import { WholesalersPartnersTable } from '../components/WholesalersPartnersTable';
 import { CreateWholesalerPartnerModal } from '../components/CreateWholesalerPartnerModal';
+import { ExportPartnersUsageModal } from '../components/ExportPartnersUsageModal';
+import Button from '../../components/Button';
 import { useWholesalers } from '../context/useWholesalers';
 import notificationsService from '../../services/notifications.service';
 import { apiErrorMessage } from '../../utils/apiError';
@@ -37,6 +39,7 @@ export const WholesalersPartnersPage = () => {
   const [page, setPage] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   const fetchUsageSummary = async () => {
     try {
@@ -121,28 +124,41 @@ export const WholesalersPartnersPage = () => {
             <h2 style={{ fontSize: 16, fontWeight: 600, color: T.gray100, margin: 0 }}>Partners</h2>
             {total > 0 && <p style={{ fontSize: 13, color: T.gray50, margin: '2px 0 0' }}>{total} partners total</p>}
           </div>
-          {!isViewer && (
-            <button
-              onClick={() => setIsCreateModalOpen(true)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                height: 40,
-                padding: '0 18px',
-                background: T.primary,
-                color: T.white,
-                border: 'none',
-                borderRadius: 8,
-                cursor: 'pointer',
-                fontSize: 14,
-                fontWeight: 500,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              Create Partner
-            </button>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span title="Export the average usage of all partners for a month (.xlsx)">
+              <Button
+                variant="secondary"
+                className="!text-sm"
+                onClick={() => setIsExportModalOpen(true)}
+                disabled={total === 0}
+              >
+                <DownloadSimpleIcon size={16} />
+                <span>Export</span>
+              </Button>
+            </span>
+            {!isViewer && (
+              <button
+                onClick={() => setIsCreateModalOpen(true)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  height: 40,
+                  padding: '0 18px',
+                  background: T.primary,
+                  color: T.white,
+                  border: 'none',
+                  borderRadius: 8,
+                  cursor: 'pointer',
+                  fontSize: 14,
+                  fontWeight: 500,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                Create Partner
+              </button>
+            )}
+          </div>
         </div>
 
         <WholesalersPartnersTable
@@ -218,6 +234,7 @@ export const WholesalersPartnersPage = () => {
         </div>
       </div>
 
+      <ExportPartnersUsageModal isOpen={isExportModalOpen} onClose={() => setIsExportModalOpen(false)} />
       <CreateWholesalerPartnerModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}

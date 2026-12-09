@@ -68,6 +68,23 @@ async function getPartnerMonthlyUsage(
   return response.data;
 }
 
+export interface WholesalerPartnerMonthlyUsage {
+  partnerId: string;
+  name: string | null;
+  email: string | null;
+  status: 'ACTIVE' | 'DELETED';
+  avgActiveStorageTb: number | null;
+  partial: boolean;
+  daysCounted: number | null;
+}
+
+async function getPartnersMonthlyUsage(month: string): Promise<WholesalerPartnerMonthlyUsage[]> {
+  const response = await wholesalersAxios.get<WholesalerPartnerMonthlyUsage[]>(`${API}/usages/partners`, {
+    params: { month },
+  });
+  return response.data;
+}
+
 export interface WholesalerUsageSummary {
   totalPartners: number;
   activeStorageTb: number;
@@ -167,6 +184,7 @@ export const wholesalersService = {
   deletePartner,
   getPartnerUsageSummary,
   getPartnerMonthlyUsage,
+  getPartnersMonthlyUsage,
   getUsageSummary,
   createBillingPortalSession,
 };
