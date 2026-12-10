@@ -99,6 +99,31 @@ describe('wholesalersService', () => {
     expect(result).toEqual(chunk);
   });
 
+  test('when getPartnersMonthlyUsage is called, then it fetches the average of every partner for that month', async () => {
+    let seenConfig: { url?: string; params?: unknown } | undefined;
+    const rows = [
+      {
+        partnerId: 'p1',
+        name: 'One',
+        email: 'one@internxt.com',
+        status: 'ACTIVE',
+        avgActiveStorageTb: 2,
+        partial: false,
+        daysCounted: null,
+      },
+    ];
+    wholesalersAxios.defaults.adapter = mockAdapter((config) => {
+      seenConfig = config;
+      return { status: 200, data: rows };
+    });
+
+    const result = await wholesalersService.getPartnersMonthlyUsage('2026-12');
+
+    expect(seenConfig?.url).toBe('/wholesalers/usages/partners');
+    expect(seenConfig?.params).toEqual({ month: '2026-12' });
+    expect(result).toEqual(rows);
+  });
+
   test('when getUsageSummary is called, then it fetches the wholesaler usage summary', async () => {
     wholesalersAxios.defaults.adapter = mockAdapter(() => ({
       status: 200,
