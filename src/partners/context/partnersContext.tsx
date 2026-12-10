@@ -41,17 +41,20 @@ export const PartnersProvider = ({ children }: { children: ReactNode }) => {
 
   const clearTwoFactorSetupRequired = () => setTwoFactorSetupRequired(false);
 
+  const isStaff = isViewer && partnerInfo?.role === 'staff';
+
   const value = useMemo(
     () => ({
       isAuthenticated,
       isViewer,
+      isStaff,
       partnerInfo,
       twoFactorSetupRequired,
       clearTwoFactorSetupRequired,
       logIn,
       logOut,
     }),
-    [isAuthenticated, isViewer, partnerInfo, twoFactorSetupRequired],
+    [isAuthenticated, isViewer, isStaff, partnerInfo, twoFactorSetupRequired],
   );
 
   return <PartnersContext.Provider value={value}>{children}</PartnersContext.Provider>;
