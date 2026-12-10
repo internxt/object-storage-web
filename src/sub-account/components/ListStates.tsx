@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { WarningIcon } from '@phosphor-icons/react';
 import Skeleton, { SkeletonTheme } from 'react-loading-skeleton';
 import { T } from '../tokens';
-import { ListStatus } from '../hooks/listLoad';
+import { ListStatus } from '../types';
 
 export type SkeletonCell = 'tile' | 'icon' | 'text' | 'pill' | 'checkbox' | 'none';
 

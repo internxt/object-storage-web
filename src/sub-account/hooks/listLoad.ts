@@ -1,8 +1,7 @@
 import { useCallback } from 'react';
 import { apiErrorMessage } from '../../utils/apiError';
 import { s3ErrorMessage } from '../../services/s3.service';
-
-export type ListStatus = 'loading' | 'error' | 'ready';
+import { ListStatus } from '../types';
 
 export const toListStatus = (isLoading: boolean, error: unknown): ListStatus => {
   if (error) return 'error';

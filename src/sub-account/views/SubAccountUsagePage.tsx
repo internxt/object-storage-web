@@ -7,7 +7,8 @@ import { T, shadow, text } from '../tokens';
 import { Pagination } from '../../components/Pagination';
 import { useUsageData, UsageRecord, PAGE_SIZE_OPTIONS, MAX_RANGE_MONTHS } from '../hooks/useUsageData';
 import { ListErrorState, ListSkeletonRows, StatPlaceholder } from '../components/ListStates';
-import { ListStatus, toListStatus } from '../hooks/listLoad';
+import { toListStatus } from '../hooks/listLoad';
+import { ListStatus } from '../types';
 import { apiErrorMessage } from '../../utils/apiError';
 
 const TB = 1e12;

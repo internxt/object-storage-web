@@ -1,6 +1,6 @@
 import type { BODY_STATE } from '../../../components/settings/MembersTable';
 import { ShareListItem } from '../../services/share.service';
-import { ListStatus } from '../../hooks/listLoad';
+import { ListStatus } from '../../types';
 
 export const NO_VALUE = '—';
 

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { card } from '../../tokens';
 import { ShareListItem } from '../../services/share.service';
-import { ListStatus } from '../../hooks/listLoad';
+import { ListStatus } from '../../types';
 import { COLUMN_KEYS, GRID_TEMPLATE, toBodyState } from './constants';
 import { headerCell, headerRow } from './styles';
 import { ListErrorState, ListSkeletonRows } from '../ListStates';
@@ -37,6 +37,32 @@ export const SharesTable = ({
   const { t } = useTranslation('subaccount');
   const bodyState = toBodyState(status, shares.length);
 
+  const renderBody = () => {
+    switch (bodyState) {
+      case 'error':
+        return <ListErrorState title={t('shares.loadError')} message={loadErrorMessage} onRetry={onRetry} />;
+      case 'loading':
+        return (
+          <ListSkeletonRows
+            cells={['tile', 'text', 'text', 'pill', 'text', 'none']}
+            gridTemplateColumns={GRID_TEMPLATE}
+            rowHeight={56}
+          />
+        );
+      case 'empty':
+        return <SharesEmptyState hasSearch={!!search} />;
+      case 'items':
+        return shares.map((share) => (
+          <ShareRow
+            key={share.id}
+            share={share}
+            onRevoke={() => onRevoke(share)}
+            onToggleVisibility={canToggleVisibility(share) ? () => onToggleVisibility(share) : undefined}
+          />
+        ));
+    }
+  };
+
   return (
     <div style={{ ...card, overflow: 'hidden' }}>
       <SharesCardHeader totalCount={totalCount} status={status} search={search} onSearchChange={onSearchChange} />
@@ -49,26 +75,7 @@ export const SharesTable = ({
         ))}
       </div>
 
-      {bodyState === 'error' && (
-        <ListErrorState title={t('shares.loadError')} message={loadErrorMessage} onRetry={onRetry} />
-      )}
-      {bodyState === 'loading' && (
-        <ListSkeletonRows
-          cells={['tile', 'text', 'text', 'pill', 'text', 'none']}
-          gridTemplateColumns={GRID_TEMPLATE}
-          rowHeight={56}
-        />
-      )}
-      {bodyState === 'empty' && <SharesEmptyState hasSearch={!!search} />}
-      {bodyState === 'items' &&
-        shares.map((share) => (
-          <ShareRow
-            key={share.id}
-            share={share}
-            onRevoke={() => onRevoke(share)}
-            onToggleVisibility={canToggleVisibility(share) ? () => onToggleVisibility(share) : undefined}
-          />
-        ))}
+      {renderBody()}
     </div>
   );
 };
