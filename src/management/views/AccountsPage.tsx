@@ -9,6 +9,7 @@ import notificationsService from '../../services/notifications.service';
 import { T, card, shadow } from '../../sub-account/tokens';
 import { resolveConsoleUrl } from '../../utils/consoleUrl';
 import { apiErrorMessage } from '../../utils/apiError';
+import { useDebounce } from '../../hooks/useDebounce';
 
 const PER_PAGE = 20;
 const STATUS_OPTIONS = [
@@ -24,7 +25,7 @@ export const AccountsPage = () => {
   const [totalSubAccounts, setTotalSubAccounts] = useState(0);
   const [page, setPage] = useState(0);
   const [searchName, setSearchName] = useState('');
-  const [debouncedSearchName, setDebouncedSearchName] = useState('');
+  const debouncedSearchName = useDebounce(searchName, 300, () => setPage(0));
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [isSubAccountsLoading, setIsSubAccountsLoading] = useState(false);
@@ -74,14 +75,6 @@ export const AccountsPage = () => {
     fetchSubAccounts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, statusFilter, activeStorageSortOrder, debouncedSearchName]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setPage(0);
-      setDebouncedSearchName(searchName);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchName]);
 
   const handleSearch = (value: string) => {
     setSearchName(value);

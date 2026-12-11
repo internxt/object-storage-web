@@ -13,6 +13,7 @@ import { T, card, shadow } from '../../sub-account/tokens';
 import Button from '../../components/Button';
 import { ExportDateRangeModal } from '../../components/ExportDateRangeModal';
 import { apiErrorMessage } from '../../utils/apiError';
+import { useDebounce } from '../../hooks/useDebounce';
 
 const ACCENT = '#6366f1';
 const POSITIVE = '#10b981';
@@ -50,7 +51,7 @@ export const PartnersSubAccountsPage = () => {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300, () => setPage(0));
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -102,14 +103,6 @@ export const PartnersSubAccountsPage = () => {
     fetchSubAccounts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, statusFilter, activeStorageSortOrder, debouncedSearch]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setPage(0);
-      setDebouncedSearch(search);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
 
   const handleSuspend = async (id: string) => {
     setPendingAccountId(id);
