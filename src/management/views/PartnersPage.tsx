@@ -6,6 +6,7 @@ import { CreatePartnerModal } from '../components/CreatePartnerModal';
 import notificationsService from '../../services/notifications.service';
 import { T, card } from '../../sub-account/tokens';
 import { apiErrorMessage } from '../../utils/apiError';
+import { useDebounce } from '../../hooks/useDebounce';
 
 const PER_PAGE = 20;
 const ACCENT = '#6366f1';
@@ -64,7 +65,7 @@ export const PartnersPage = () => {
   const [sortOrder, setSortOrder] = useState<SortOrder | undefined>('desc');
   const [showDeleted, setShowDeleted] = useState(false);
   const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const debouncedSearch = useDebounce(search.trim(), 300, () => setPage(0));
   const latestRequestId = useRef(0);
 
   const fetchSummary = async () => {
@@ -103,14 +104,6 @@ export const PartnersPage = () => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSummary();
   }, []);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setPage(0);
-      setDebouncedSearch(search.trim());
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
