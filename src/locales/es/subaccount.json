@@ -8,6 +8,12 @@
     "delete": "Eliminar",
     "save": "Guardar"
   },
+  "listStates": {
+    "retry": "Reintentar",
+    "unavailable": "No disponible",
+    "genericError": "Algo ha salido mal. Inténtalo de nuevo.",
+    "loadingAriaLabel": "Cargando"
+  },
   "shared": {
     "loadingBrandingAriaLabel": "Cargando la personalización de la consola"
   },
@@ -46,7 +52,7 @@
     "bucketActionsLabel": "Acciones del bucket",
     "view": "Ver",
     "deleteBucket": "Eliminar bucket",
-    "loading": "Cargando buckets…",
+    "loadError": "No se pudieron cargar tus buckets",
     "noBucketsFound": "No se encontraron buckets",
     "tryDifferentSearch": "Prueba con otro término de búsqueda",
     "statBucketsHint_one": "En {{count}} región",
@@ -108,7 +114,7 @@
     "columnLastModified": "Última modificación",
     "columnVersionId": "ID de versión",
     "selectAll": "Seleccionar todo",
-    "loadingObjects": "Cargando objetos…",
+    "loadError": "No se pudo cargar esta carpeta",
     "loadingConfig": "Cargando la configuración del bucket…",
     "fieldBucketName": "Nombre del bucket",
     "fieldRegion": "Región",
@@ -155,7 +161,6 @@
   "shares": {
     "title": "Compartidos",
     "searchPlaceholder": "Buscar enlaces compartidos...",
-    "loading": "Cargando enlaces compartidos…",
     "emptyDefault": "Todavía no hay enlaces compartidos",
     "emptyFiltered": "No se encontraron enlaces compartidos",
     "emptyFilteredHint": "Prueba con otro término de búsqueda",
@@ -355,7 +360,7 @@
     "columnActiveStorage": "Almacenamiento activo (TB)",
     "columnDeletedStorage": "Almacenamiento eliminado (TB)",
     "columnActiveObjects": "Objetos activos",
-    "loading": "Cargando datos de uso…",
+    "loadError": "No se pudieron cargar los datos de uso",
     "empty": "No hay datos de uso para este período",
     "emptyHint": "Prueba a ampliar el rango de fechas."
   },

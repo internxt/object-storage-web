@@ -248,4 +248,36 @@ describe('useUsageData', () => {
     expect(result.current.sorted).toEqual([{ date: TODAY, active: 1e12, deleted: 0, objects: 1 }]);
     expect(result.current.isLoading).toBe(false);
   });
+
+  test('when the request is still pending, then it reports loading rather than an empty range', () => {
+    subAccountAxios.defaults.adapter = () => new Promise(() => {});
+
+    const { result } = renderUsage('e1');
+
+    expect(result.current).toMatchObject({ isLoading: true, error: null, sorted: [] });
+  });
+
+  test('when the request fails, then it exposes the error and retry loads the data', async () => {
+    let fail = true;
+    const requests: AxiosRequestConfig[] = [];
+    subAccountAxios.defaults.adapter = mockAdapter((config) => {
+      requests.push(config);
+      return fail
+        ? { status: 503, data: { message: 'provider down' } }
+        : { status: 200, data: [row(TODAY, 2, 0, 910)] };
+    });
+
+    const { result } = renderUsage('e1');
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.error).toBeTruthy();
+    expect(result.current.sorted).toEqual([]);
+
+    fail = false;
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.totals.objects).toBe(910));
+
+    expect(requests).toHaveLength(2);
+    expect(result.current.error).toBeNull();
+  });
 });
