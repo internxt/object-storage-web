@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import subAccountAxios from '../core/sub-account-axios';
 import { CaptchaUnavailableError, captchaService } from '../../services/captcha.service';
 import { subAccountSsoService } from './sub-account-sso.service';
@@ -119,6 +120,15 @@ function getPartnerId(): string | null {
   }
 }
 
+function isTokenExpired(token: string): boolean {
+  try {
+    const { exp } = JSON.parse(atob(token.split('.')[1]));
+    return typeof exp !== 'number' || !dayjs().isBefore(dayjs.unix(exp));
+  } catch {
+    return true;
+  }
+}
+
 function getEntityCreatedAt(): string | null {
   const token = getToken();
   if (!token) return null;
@@ -146,4 +156,5 @@ export const subAccountAuthService = {
   getPartnerId,
   getEntityCreatedAt,
   getEmail,
+  isTokenExpired,
 };

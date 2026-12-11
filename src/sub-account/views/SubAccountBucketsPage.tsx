@@ -25,6 +25,7 @@ import { useSubAccount } from '../context/useSubAccount';
 import { T, shadow, text, form } from '../tokens';
 import subAccountAxios from '../core/sub-account-axios';
 import { S3Credentials } from '../services/sub-account-s3-credentials.service';
+import { subAccountS3Session } from '../services/sub-account-s3-session';
 import { subAccountBucketsService } from '../services/sub-account-buckets.service';
 import { apiErrorMessage, hasApiErrorStatus } from '../../utils/apiError';
 import { ListErrorState, ListSkeletonRows, StatPlaceholder } from '../components/ListStates';
@@ -43,14 +44,6 @@ interface BucketRecord {
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-const createRegionS3Client = (endpoint: string, region: string, credentials: S3Credentials) =>
-  new S3Client({
-    endpoint: `https://${endpoint}`,
-    region,
-    credentials: { accessKeyId: credentials.accessKeyId, secretAccessKey: credentials.secretAccessKey },
-    forcePathStyle: true,
-  });
 
 // ─── StatStrip ────────────────────────────────────────────────────────────────
 
@@ -448,7 +441,10 @@ const CreateBucketModal = ({
       return;
     }
 
-    const regionClient = createRegionS3Client(selectedRegion.endpoint, selectedRegion.slug, credentials);
+    const regionClient = subAccountS3Session.getClient(credentials, {
+      host: selectedRegion.endpoint,
+      region: selectedRegion.slug,
+    });
     try {
       if (versioningEnabled) {
         try {
@@ -469,7 +465,6 @@ const CreateBucketModal = ({
     } catch (err) {
       notificationsService.error({ text: (err as Error).message });
     } finally {
-      regionClient.destroy();
       setIsCreating(false);
     }
   };
@@ -763,11 +758,11 @@ export const SubAccountBucketsPage = () => {
       return;
     }
     const region = regions.find((r) => r.slug === bucketToDelete.regionSlug);
-    const regionClient = createRegionS3Client(
-      region?.endpoint ?? credentials.endpoint,
-      bucketToDelete.regionSlug,
-      credentials,
-    );
+    if (!region) {
+      notificationsService.error({ text: t('bucketDetail.deleteFailed') });
+      return;
+    }
+    const regionClient = subAccountS3Session.getClient(credentials, { host: region.endpoint, region: region.slug });
     setIsDeleting(true);
     try {
       await s3Service.deleteBucket(regionClient, bucketToDelete.name);

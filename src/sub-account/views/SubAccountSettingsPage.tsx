@@ -13,7 +13,8 @@ import {
   PlusIcon,
 } from '@phosphor-icons/react';
 import subAccountAxios from '../core/sub-account-axios';
-import { subAccountS3CredentialsService, S3Credentials } from '../services/sub-account-s3-credentials.service';
+import { S3Credentials } from '../services/sub-account-s3-credentials.service';
+import { subAccountS3Session } from '../services/sub-account-s3-session';
 import { subAccountAuthService } from '../services/sub-account-auth.service';
 import { useSubAccount } from '../context/useSubAccount';
 import notificationsService from '../../services/notifications.service';
@@ -429,23 +430,23 @@ const AccessKeysTab = ({ entityId, memberId }: { entityId: string; memberId: str
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsLoading(true);
-    subAccountS3CredentialsService
-      .getCredentials(entityId, memberId)
+    subAccountS3Session
+      .loadCredentials(entityId, memberId)
       .then(setCredentials)
-      .catch(() => notificationsService.error({ text: t('settings.accessKeys.loadFailed') }))
+      .catch((err) => notificationsService.error({ text: apiErrorMessage(err, t('settings.accessKeys.loadFailed')) }))
       .finally(() => setIsLoading(false));
   }, [entityId, memberId, t]);
 
   const onRegenerate = async () => {
     setIsRegenerating(true);
     try {
-      const newCreds = await subAccountS3CredentialsService.regenerateCredentials(entityId, memberId);
+      const newCreds = await subAccountS3Session.regenerateCredentials(entityId, memberId);
       setCredentials(newCreds);
       setRevealed(false);
       setConfirmOpen(false);
       notificationsService.success({ text: t('settings.accessKeys.regenerated') });
-    } catch {
-      notificationsService.error({ text: t('settings.accessKeys.regenerateFailed') });
+    } catch (err) {
+      notificationsService.error({ text: apiErrorMessage(err, t('settings.accessKeys.regenerateFailed')) });
     } finally {
       setIsRegenerating(false);
     }
