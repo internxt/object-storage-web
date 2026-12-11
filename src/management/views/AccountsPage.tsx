@@ -24,6 +24,7 @@ export const AccountsPage = () => {
   const [totalSubAccounts, setTotalSubAccounts] = useState(0);
   const [page, setPage] = useState(0);
   const [searchName, setSearchName] = useState('');
+  const [debouncedSearchName, setDebouncedSearchName] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [isSubAccountsLoading, setIsSubAccountsLoading] = useState(false);
@@ -50,7 +51,7 @@ export const AccountsPage = () => {
         page,
         perPage: PER_PAGE,
         status: (statusFilter as Exclude<SubAccount['status'], 'PENDING_DELETION'> | undefined) || undefined,
-        name: searchName || undefined,
+        name: debouncedSearchName || undefined,
         sortBy: activeStorageSortOrder ? 'activeStorage' : undefined,
         sortOrder: activeStorageSortOrder,
       });
@@ -72,15 +73,14 @@ export const AccountsPage = () => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSubAccounts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, statusFilter, activeStorageSortOrder]);
+  }, [page, statusFilter, activeStorageSortOrder, debouncedSearchName]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       setPage(0);
-      fetchSubAccounts();
+      setDebouncedSearchName(searchName);
     }, 300);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchName]);
 
   const handleSearch = (value: string) => {
