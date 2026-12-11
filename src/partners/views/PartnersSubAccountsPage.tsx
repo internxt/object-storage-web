@@ -45,7 +45,7 @@ const unitStyle = { fontSize: 20, fontWeight: 500, color: T.gray50 };
 const PER_PAGE = 20;
 
 export const PartnersSubAccountsPage = () => {
-  const { isViewer, partnerInfo } = usePartners();
+  const { isViewer, isStaff, partnerInfo } = usePartners();
   const [usageSummary, setUsageSummary] = useState<PartnersUsageSummary | null>(null);
   const [subAccounts, setSubAccounts] = useState<SubAccount[]>([]);
   const [total, setTotal] = useState(0);
@@ -235,7 +235,7 @@ export const PartnersSubAccountsPage = () => {
                 <span>Export</span>
               </Button>
             </span>
-            {!isViewer && (
+            {(!isViewer || isStaff) && (
               <button
                 onClick={() => setIsCreateModalOpen(true)}
                 style={{
@@ -393,7 +393,8 @@ export const PartnersSubAccountsPage = () => {
             setPage(0);
             setActiveStorageSortOrder(order);
           }}
-          readOnly={isViewer}
+          readOnly={isViewer && !isStaff}
+          suspendOnly={isStaff}
         />
 
         {/* Pagination */}

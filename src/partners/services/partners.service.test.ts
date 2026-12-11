@@ -204,6 +204,14 @@ describe('partners partnersService', () => {
     expect(parseBody(req.get()?.data)).toEqual({ email: 'new@internxt.com' });
   });
 
+  test('when updateMember is called with a role, then it sends the role', async () => {
+    const req = captureRequest();
+
+    await partnersService.updateMember('m1', { role: 'staff' });
+
+    expect(parseBody(req.get()?.data)).toEqual({ role: 'staff' });
+  });
+
   test('when updateMemberTwoFactor is called, then it PATCHes the member 2FA action', async () => {
     const req = captureRequest();
 
