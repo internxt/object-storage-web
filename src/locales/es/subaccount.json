@@ -31,6 +31,7 @@
     "language": "Idioma",
     "accountMenu": "Menú de la cuenta",
     "settings": "Ajustes",
+    "accessKeys": "Claves de acceso",
     "logOut": "Cerrar sesión",
     "billingOpenError": "No se pudo abrir el portal de facturación"
   },

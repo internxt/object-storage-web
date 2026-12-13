@@ -31,6 +31,7 @@
     "language": "Language",
     "accountMenu": "Account menu",
     "settings": "Settings",
+    "accessKeys": "Access Keys",
     "logOut": "Log out",
     "billingOpenError": "Failed to open billing portal"
   },
