@@ -68,6 +68,8 @@
       "objectLockHint": "Enabling Object lock will allow you to prevent objects from being overwritten or deleted for a fixed amount of time. Toggling this box will permanently enable Object lock functionality for the duration of the bucket's existence.",
       "objectLockWarningTitle": "Important:",
       "objectLockWarning": "Object Locking can only be enabled now, while the bucket is created. It cannot be enabled or disabled afterwards.",
+      "defaultRetentionLabel": "Set default retention",
+      "defaultRetentionError": "The bucket was created, but its default retention could not be saved. Set it from the bucket's Properties.",
       "bucketNameTakenError": "The requested bucket name is not available. The bucket namespace is shared by all users of the system. Please select a different name and try again.",
       "createError": "Could not create the bucket. Please try again."
     }

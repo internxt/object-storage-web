@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { DotsThreeVerticalIcon, EyeIcon, HardDrivesIcon, PlusIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react';
-import { s3Service } from '../../services/s3.service';
+import { s3Service, RetentionMode } from '../../services/s3.service';
 import notificationsService from '../../services/notifications.service';
 import { SubAccountRegion } from '../../services/buckets.service';
 import { isValidBucketName } from '../../utils/isBucketNameValid';
@@ -23,6 +23,7 @@ import { apiErrorMessage, hasApiErrorStatus } from '../../utils/apiError';
 import { Pagination } from '../../components/Pagination';
 import { DeleteBucketConfirmModal } from '../components/DeleteBucketConfirmModal';
 import { BucketLoggingSetup } from '../../components/buckets/BucketLoggingSetup';
+import { RetentionModeOption, TimeScale } from '../../components/buckets/ObjectLockingControl';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -364,6 +365,12 @@ const INITIAL_FORM_STATE = {
   selectedRegionSlug: '',
   versioningEnabled: false,
   objectLockEnabled: false,
+  defaultRetention: {
+    enabled: false,
+    mode: RetentionMode.GOVERNANCE as RetentionMode,
+    scale: '' as TimeScale | '',
+    value: '',
+  },
   logging: { enabled: false, prefix: '', target: '' },
 };
 
@@ -381,10 +388,16 @@ const CreateBucketModal = ({
   const [formState, setFormState] = useState(INITIAL_FORM_STATE);
   const [isCreating, setIsCreating] = useState(false);
 
-  const { bucketName, selectedRegionSlug, versioningEnabled, objectLockEnabled, logging } = formState;
+  const { bucketName, selectedRegionSlug, versioningEnabled, objectLockEnabled, defaultRetention, logging } = formState;
   const updateForm = (patch: Partial<typeof INITIAL_FORM_STATE>) => setFormState((prev) => ({ ...prev, ...patch }));
+  const updateDefaultRetention = (patch: Partial<typeof INITIAL_FORM_STATE.defaultRetention>) =>
+    updateForm({ defaultRetention: { ...defaultRetention, ...patch } });
 
   const canSubmitLogging = !logging.enabled || (!!logging.target && !!logging.prefix.trim());
+  const retentionValue = Number(defaultRetention.value);
+  const appliesDefaultRetention = objectLockEnabled && defaultRetention.enabled;
+  const canSubmitRetention =
+    !appliesDefaultRetention || (!!defaultRetention.scale && Number.isInteger(retentionValue) && retentionValue >= 1);
 
   useEffect(() => {
     if (isOpen) {
@@ -395,7 +408,10 @@ const CreateBucketModal = ({
   }, [isOpen]);
 
   const onToggleVersioning = (enabled: boolean) => {
-    updateForm({ versioningEnabled: enabled, ...(enabled ? {} : { objectLockEnabled: false }) });
+    updateForm({
+      versioningEnabled: enabled,
+      ...(enabled ? {} : { objectLockEnabled: false, defaultRetention: INITIAL_FORM_STATE.defaultRetention }),
+    });
   };
 
   const selectedRegion = useMemo(
@@ -441,6 +457,19 @@ const CreateBucketModal = ({
           await s3Service.setBucketLogging(regionClient, bucketName, true, logging.target, logging.prefix);
         } catch (err) {
           notificationsService.error({ text: (err as Error).message });
+        }
+      }
+      if (appliesDefaultRetention && defaultRetention.scale) {
+        try {
+          await s3Service.setObjectLockConfig(
+            regionClient,
+            bucketName,
+            defaultRetention.mode,
+            defaultRetention.scale === 'days' ? retentionValue : undefined,
+            defaultRetention.scale === 'years' ? retentionValue : undefined,
+          );
+        } catch {
+          notificationsService.error({ text: t('buckets.createModal.defaultRetentionError') });
         }
       }
       onCreated();
@@ -527,7 +556,12 @@ const CreateBucketModal = ({
             <span style={{ ...text.label }}>{t('buckets.createModal.objectLockLabel')}</span>
             <Switch
               checked={objectLockEnabled}
-              onChange={(enabled) => updateForm({ objectLockEnabled: enabled })}
+              onChange={(enabled) =>
+                updateForm({
+                  objectLockEnabled: enabled,
+                  ...(enabled ? {} : { defaultRetention: INITIAL_FORM_STATE.defaultRetention }),
+                })
+              }
               disabled={isCreating || !versioningEnabled}
             />
           </div>
@@ -542,6 +576,78 @@ const CreateBucketModal = ({
               {t('buckets.createModal.objectLockWarning')}
             </p>
           </div>
+
+          {objectLockEnabled && (
+            <div className="flex flex-col gap-3 pt-1">
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={defaultRetention.enabled}
+                  disabled={isCreating}
+                  onChange={(e) => updateDefaultRetention({ enabled: e.target.checked })}
+                  className="cursor-pointer"
+                />
+                <span className="text-sm font-medium text-gray-100">
+                  {t('buckets.createModal.defaultRetentionLabel')}
+                </span>
+              </label>
+
+              {defaultRetention.enabled && (
+                <>
+                  <p className="m-0 text-[13px] text-gray-60">{t('objectLockingControl.applyNoticeDescription')}</p>
+                  <RetentionModeOption
+                    title={t('objectLockingControl.governanceModeTitle')}
+                    description={t('objectLockingControl.governanceDescription')}
+                    selected={defaultRetention.mode === RetentionMode.GOVERNANCE}
+                    disabled={isCreating}
+                    onSelect={() => updateDefaultRetention({ mode: RetentionMode.GOVERNANCE })}
+                  />
+                  <RetentionModeOption
+                    title={t('objectLockingControl.complianceModeTitle')}
+                    description={t('objectLockingControl.complianceDescription')}
+                    selected={defaultRetention.mode === RetentionMode.COMPLIANCE}
+                    disabled={isCreating}
+                    onSelect={() => updateDefaultRetention({ mode: RetentionMode.COMPLIANCE })}
+                  />
+                  <div className="flex gap-3">
+                    <div className="flex flex-1 flex-col gap-1.5">
+                      <label htmlFor="new-bucket-retention-scale" className="text-xs text-gray-60">
+                        {t('objectLockingControl.timeScaleLabel')}
+                      </label>
+                      <select
+                        id="new-bucket-retention-scale"
+                        value={defaultRetention.scale}
+                        disabled={isCreating}
+                        onChange={(e) => updateDefaultRetention({ scale: e.target.value as TimeScale })}
+                        style={{ ...inputStyle, cursor: 'pointer' }}
+                      >
+                        <option value="" disabled>
+                          {t('objectLockingControl.selectTimeScale')}
+                        </option>
+                        <option value="days">{t('objectLockingControl.days')}</option>
+                        <option value="years">{t('objectLockingControl.years')}</option>
+                      </select>
+                    </div>
+                    <div className="flex flex-1 flex-col gap-1.5">
+                      <label htmlFor="new-bucket-retention-value" className="text-xs text-gray-60">
+                        {t('objectLockingControl.retentionTimeLabel')}
+                      </label>
+                      <input
+                        id="new-bucket-retention-value"
+                        type="number"
+                        min={1}
+                        step={1}
+                        value={defaultRetention.value}
+                        disabled={isCreating}
+                        onChange={(e) => updateDefaultRetention({ value: e.target.value })}
+                        style={inputStyle}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         <BucketLoggingSetup
@@ -561,7 +667,13 @@ const CreateBucketModal = ({
           </Button>
           <Button
             type="button"
-            disabled={!isValidBucketName(bucketName) || !selectedRegion || !canSubmitLogging || isCreating}
+            disabled={
+              !isValidBucketName(bucketName) ||
+              !selectedRegion ||
+              !canSubmitLogging ||
+              !canSubmitRetention ||
+              isCreating
+            }
             loading={isCreating}
             onClick={handleCreate}
           >
