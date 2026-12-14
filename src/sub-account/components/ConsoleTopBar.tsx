@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GlobeIcon, CaretDownIcon, GearSixIcon, SignOutIcon, ArrowSquareOutIcon } from '@phosphor-icons/react';
+import { GlobeIcon, CaretDownIcon, GearSixIcon, SignOutIcon, ArrowSquareOutIcon, KeyIcon } from '@phosphor-icons/react';
 import { T, shadow } from '../tokens';
 import { BrandLogo } from '../../components/BrandLogo';
 
@@ -113,6 +113,7 @@ export interface ConsoleTopBarProps {
   onTab: (key: string) => void;
   consoleLabel: string;
   onSettings: () => void;
+  onAccessKeys: () => void;
   onLogout: () => void;
   user: { email?: string; initials: string };
   billing?: { loading: boolean; onClick: () => void };
@@ -277,6 +278,7 @@ export const ConsoleTopBar = ({
   onTab,
   consoleLabel,
   onSettings,
+  onAccessKeys,
   onLogout,
   user,
   billing,
@@ -385,6 +387,28 @@ export const ConsoleTopBar = ({
 
       {/* Right group */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <button
+          onClick={onAccessKeys}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            height: 36,
+            padding: '0 12px',
+            background: 'none',
+            border: `1px solid ${T.gray20}`,
+            borderRadius: 8,
+            cursor: 'pointer',
+            fontSize: 13,
+            fontWeight: 500,
+            color: T.gray60,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <KeyIcon size={15} />
+          {t('topBar.accessKeys')}
+        </button>
+
         <LanguageSelector />
 
         <AvatarMenu user={user} onSettings={onSettings} onLogout={onLogout} />

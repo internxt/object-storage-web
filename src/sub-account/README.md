@@ -1146,6 +1146,15 @@ And no new member is added to the list
 - When the user cancels,
   then the existing key is preserved.
 
+- Given the user is anywhere in the console,
+  when they click the Access Keys shortcut in the header (left of the language selector),
+  then Settings opens directly on the Access Keys tab.
+- Given the user is already in Settings on another tab,
+  when they click the Access Keys shortcut,
+  then the Access Keys tab becomes the active one.
+- Given the user opens Settings with an unknown or unavailable tab in the URL,
+  then the Profile tab is shown.
+
 ### Account tab
 
 #### Scenario: View account information
