@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import {
   TrashIcon,
   LockKeyIcon,
@@ -871,7 +872,7 @@ const AuditTab = ({ entityId }: { entityId: string }) => {
 export const SubAccountSettingsPage = () => {
   const { t } = useTranslation('subaccount');
   const { entityId, memberId, isAdmin, ssoEnabled, auditLogEnabled } = useSubAccount();
-  const [activeTab, setActiveTab] = useState<Tab>('profile');
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const TABS: { key: Tab; label: string }[] = [
     { key: 'profile', label: t('settings.tabProfile') },
@@ -893,6 +894,8 @@ export const SubAccountSettingsPage = () => {
   })();
 
   const visibleTabs = isAdmin ? TABS : TABS.filter((t) => t.key !== 'members');
+  const activeTab = visibleTabs.find((tab) => tab.key === searchParams.get('tab'))?.key ?? 'profile';
+  const setActiveTab = (tab: Tab) => setSearchParams({ tab });
 
   return (
     <div className="max-w-[920px] mx-auto px-8 py-8 flex flex-col gap-6">

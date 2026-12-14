@@ -6,6 +6,7 @@ import { CreateWholesalerModal } from '../components/CreateWholesalerModal';
 import notificationsService from '../../services/notifications.service';
 import { T, card } from '../../sub-account/tokens';
 import { apiErrorMessage } from '../../utils/apiError';
+import { useManagement } from '../context/useManagement';
 
 const PER_PAGE = 20;
 
@@ -15,6 +16,7 @@ export const WholesalersPage = () => {
   const [page, setPage] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const { isOwner } = useManagement();
 
   const fetchWholesalers = useCallback(async () => {
     setIsLoading(true);
@@ -33,6 +35,14 @@ export const WholesalersPage = () => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchWholesalers();
   }, [fetchWholesalers]);
+
+  const handleDeleted = () => {
+    if (wholesalers.length === 1 && page > 0) {
+      setPage((p) => p - 1);
+    } else {
+      fetchWholesalers();
+    }
+  };
 
   const totalPages = Math.ceil(total / PER_PAGE);
   const hasPrev = page > 0;
@@ -70,7 +80,12 @@ export const WholesalersPage = () => {
           </button>
         </div>
 
-        <WholesalersTable wholesalers={wholesalers} isLoading={isLoading} />
+        <WholesalersTable
+          wholesalers={wholesalers}
+          isLoading={isLoading}
+          onDelete={isOwner ? wholesalersService.deleteWholesaler : undefined}
+          onDeleted={handleDeleted}
+        />
 
         <div
           style={{

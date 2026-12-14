@@ -1,4 +1,5 @@
 import partnersAxios from '../core/partners-axios';
+import { DeleteConfirmation, deleteConfirmationRequestConfig } from '../../utils/deleteConfirmation';
 import { partnersAuthService } from './partners-auth.service';
 import { SubAccount } from '../../management/services/management.service';
 import { toConsoleStatus } from '../../utils/statusLabel';
@@ -51,6 +52,7 @@ export interface PartnerInfo {
   automaticSubAccountCreationEnabled: boolean;
   twoFactorSetupRequired?: boolean;
   hasWholesaler?: boolean;
+  role?: string;
 }
 
 async function getMe(): Promise<PartnerInfo> {
@@ -95,8 +97,8 @@ async function reactivateSubAccount(id: string): Promise<void> {
   await partnersAxios.put(`${API}/sub-accounts/${id}/reactivate`, {});
 }
 
-async function deleteSubAccount(id: string): Promise<void> {
-  await partnersAxios.delete(`${API}/sub-accounts/${id}`);
+async function deleteSubAccount(id: string, confirmation: DeleteConfirmation): Promise<void> {
+  await partnersAxios.delete(`${API}/sub-accounts/${id}`, deleteConfirmationRequestConfig(confirmation));
 }
 
 async function changeSubAccountPassword(id: string, newPassword: string): Promise<void> {
@@ -138,6 +140,7 @@ export interface PartnerMember {
   entityId: string;
   createdAt: string;
   twoFactorEnabled: boolean;
+  role?: string;
 }
 
 async function listMembers(): Promise<PartnerMember[]> {
@@ -153,7 +156,10 @@ async function deleteMember(id: string): Promise<void> {
   await partnersAxios.delete(`${API}/members/${id}`);
 }
 
-async function updateMember(id: string, dto: { email?: string; newPassword?: string }): Promise<void> {
+async function updateMember(
+  id: string,
+  dto: { email?: string; newPassword?: string; role?: 'standard' | 'staff' },
+): Promise<void> {
   await partnersAxios.patch(`${API}/members/${id}`, dto);
 }
 

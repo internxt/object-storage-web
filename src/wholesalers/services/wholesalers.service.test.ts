@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { wholesalersService } from './wholesalers.service';
 import { wholesalersAuthService } from './wholesalers-auth.service';
 import wholesalersAxios from '../core/wholesalers-axios';
+import { AxiosHeaders, AxiosRequestConfig } from 'axios';
 import { mockAdapter } from '../../testing/mock-axios-adapter';
 
 function parseBody(data: unknown): unknown {
@@ -50,12 +51,20 @@ describe('wholesalersService', () => {
     expect(parseBody(req.get()?.data)).toEqual({ name: 'New name' });
   });
 
-  test('when deletePartner is called, then it DELETEs the partner', async () => {
-    const req = captureRequest();
+  test('when deletePartner is called with a confirmation, then it sends a DELETE with the email as a query param and the code in the 2FA header, and no body', async () => {
+    let seenConfig: AxiosRequestConfig | undefined;
+    wholesalersAxios.defaults.adapter = mockAdapter((config) => {
+      seenConfig = config;
+      return { status: 204 };
+    });
 
-    await wholesalersService.deletePartner('p1');
+    await wholesalersService.deletePartner('p1', { email: 'owner@acme.com', code: '123456' });
 
-    expect(req.get()?.url).toBe('/wholesalers/partners/p1');
+    expect(seenConfig?.method).toBe('delete');
+    expect(seenConfig?.url).toBe('/wholesalers/partners/p1');
+    expect(seenConfig?.params).toEqual({ email: 'owner@acme.com' });
+    expect(AxiosHeaders.from(seenConfig?.headers as AxiosHeaders).get('X-Internxt-2FA-Code')).toBe('123456');
+    expect(seenConfig?.data).toBeUndefined();
   });
 
   test('when getPartnerUsageSummary is called, then it fetches a single partner usage summary', async () => {
@@ -67,6 +76,52 @@ describe('wholesalersService', () => {
     const result = await wholesalersService.getPartnerUsageSummary('p1');
 
     expect(result).toEqual({ totalSubAccounts: 2, activeStorageTb: 1, deletedStorageTb: 0 });
+  });
+
+  test('when getPartnerMonthlyUsage is called with a range, then it fetches that chunk of the partner history', async () => {
+    let seenConfig: { url?: string; params?: unknown } | undefined;
+    const chunk = {
+      items: [
+        { month: '2026-09', activeStorageTb: 1 },
+        { month: '2026-10', activeStorageTb: null },
+      ],
+      nextTo: '2026-08',
+    };
+    wholesalersAxios.defaults.adapter = mockAdapter((config) => {
+      seenConfig = config;
+      return { status: 200, data: chunk };
+    });
+
+    const result = await wholesalersService.getPartnerMonthlyUsage('p1', { to: '2026-10', months: 2 });
+
+    expect(seenConfig?.url).toBe('/wholesalers/partners/p1/usages/monthly');
+    expect(seenConfig?.params).toEqual({ to: '2026-10', months: 2 });
+    expect(result).toEqual(chunk);
+  });
+
+  test('when getPartnersMonthlyUsage is called, then it fetches the average of every partner for that month', async () => {
+    let seenConfig: { url?: string; params?: unknown } | undefined;
+    const rows = [
+      {
+        partnerId: 'p1',
+        name: 'One',
+        email: 'one@internxt.com',
+        status: 'ACTIVE',
+        avgActiveStorageTb: 2,
+        partial: false,
+        daysCounted: null,
+      },
+    ];
+    wholesalersAxios.defaults.adapter = mockAdapter((config) => {
+      seenConfig = config;
+      return { status: 200, data: rows };
+    });
+
+    const result = await wholesalersService.getPartnersMonthlyUsage('2026-12');
+
+    expect(seenConfig?.url).toBe('/wholesalers/usages/partners');
+    expect(seenConfig?.params).toEqual({ month: '2026-12' });
+    expect(result).toEqual(rows);
   });
 
   test('when getUsageSummary is called, then it fetches the wholesaler usage summary', async () => {

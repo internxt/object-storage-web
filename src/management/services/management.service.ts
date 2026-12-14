@@ -1,4 +1,5 @@
 import managementAxios from '../core/management-axios';
+import { DeleteConfirmation, deleteConfirmationRequestConfig } from '../../utils/deleteConfirmation';
 import { toConsoleStatus } from '../../utils/statusLabel';
 
 const API = '/management';
@@ -110,6 +111,24 @@ async function reactivateSubAccount(id: string): Promise<void> {
   await managementAxios.put(`${API}/sub-accounts/${id}/reactivate`, {});
 }
 
+async function deleteSubAccount(id: string, confirmation: DeleteConfirmation): Promise<void> {
+  await managementAxios.delete(`${API}/sub-accounts/${id}`, deleteConfirmationRequestConfig(confirmation));
+}
+
+export type ManagementRole = 'owner' | 'staff';
+
+export interface ManagementMe {
+  id: string;
+  email: string;
+  role: ManagementRole;
+  twoFactorSetupRequired?: boolean;
+}
+
+async function getMe(): Promise<ManagementMe> {
+  const response = await managementAxios.get<ManagementMe>(`${API}/me`);
+  return response.data;
+}
+
 async function getUsagesSummary(): Promise<UsagesSummary | null> {
   const response = await managementAxios.get(`${API}/usages/summary`);
   const data = response.data;
@@ -126,7 +145,7 @@ export interface SubAccountDetail {
   id: string;
   contactEmail: string | null;
   name?: string | null;
-  status: 'ACTIVE' | 'SUSPENDED' | 'DELETED';
+  status: 'ACTIVE' | 'SUSPENDED' | 'PENDING_DELETION' | 'DELETED';
   creationDate: string;
   activeStorage: number;
   deletedStorage: number;
@@ -136,6 +155,7 @@ export interface SubAccountDetail {
   partnerName?: string | null;
   storageQuotaTb?: number | null;
   usageAlertTb?: number | null;
+  newConsoleMigrationEligible?: boolean;
 }
 
 export interface SubAccountUsage {
@@ -179,6 +199,10 @@ async function getSubAccountById(id: string): Promise<SubAccountDetail> {
   return response.data;
 }
 
+async function migrateSubAccountToNewConsole(id: string, email: string): Promise<void> {
+  await managementAxios.post(`${API}/sub-accounts/${id}/migrate-to-new-console`, { email });
+}
+
 async function getSubAccountUsages(
   id: string,
   params: { from: string; to: string; page?: number; perPage?: number },
@@ -212,10 +236,13 @@ export const managementService = {
   getSubAccounts,
   getSubAccountById,
   updateSubAccount,
+  migrateSubAccountToNewConsole,
   getSubAccountUsages,
   createSubAccount,
   suspendSubAccount,
   reactivateSubAccount,
+  deleteSubAccount,
+  getMe,
   getUsagesSummary,
   getInvoices,
   getBuckets,

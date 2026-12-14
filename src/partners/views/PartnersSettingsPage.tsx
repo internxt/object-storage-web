@@ -590,6 +590,7 @@ const MembersTab = () => {
   const [editTarget, setEditTarget] = useState<PartnerMember | null>(null);
   const [editEmail, setEditEmail] = useState('');
   const [editPassword, setEditPassword] = useState('');
+  const [editStaff, setEditStaff] = useState(false);
   const [editLoading, setEditLoading] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<PartnerMember | null>(null);
@@ -634,9 +635,10 @@ const MembersTab = () => {
     if (!editTarget) return;
     setEditLoading(true);
     try {
-      const dto: { email?: string; newPassword?: string } = {};
+      const dto: { email?: string; newPassword?: string; role?: 'standard' | 'staff' } = {};
       if (editEmail && editEmail !== editTarget.email) dto.email = editEmail;
       if (editPassword) dto.newPassword = editPassword;
+      if (editStaff !== (editTarget.role === 'staff')) dto.role = editStaff ? 'staff' : 'standard';
       await partnersService.updateMember(editTarget.id, dto);
       notificationsService.success({ text: 'Member updated' });
       setEditTarget(null);
@@ -692,7 +694,7 @@ const MembersTab = () => {
   const isEditValid =
     !memberEmailError(editEmail) &&
     !memberPasswordError(editPassword, true) &&
-    (editEmail !== editTarget?.email || !!editPassword);
+    (editEmail !== editTarget?.email || !!editPassword || editStaff !== (editTarget?.role === 'staff'));
 
   return (
     <SectionCard
@@ -780,7 +782,14 @@ const MembersTab = () => {
           <tbody>
             {paged.map((m) => (
               <tr key={m.id} style={{ borderBottom: `1px solid ${T.gray15}` }}>
-                <td style={{ padding: '14px 0', fontSize: 14, color: T.gray100 }}>{m.email}</td>
+                <td style={{ padding: '14px 0', fontSize: 14, color: T.gray100 }}>
+                  {m.email}
+                  {m.role === 'staff' && (
+                    <span style={{ marginLeft: 8 }}>
+                      <Pill label="Staff" tone="gray" />
+                    </span>
+                  )}
+                </td>
                 <td
                   style={{
                     padding: '14px 0',
@@ -812,6 +821,7 @@ const MembersTab = () => {
                         setEditTarget(m);
                         setEditEmail(m.email);
                         setEditPassword('');
+                        setEditStaff(m.role === 'staff');
                       }}
                       onDelete={() => setDeleteTarget(m)}
                       onResetTwoFactor={() => setTfaTarget({ member: m, action: 'reset' })}
@@ -903,7 +913,8 @@ const MembersTab = () => {
             }}
           >
             Member accounts have <span style={{ fontWeight: 500, color: T.gray80 }}>read-only</span> access — they can
-            view usage and export CSV, but cannot create or modify accounts.
+            view usage and export CSV, but cannot create or modify accounts. Give a member the Staff role to let it
+            create, suspend and reactivate accounts.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <label style={form.label}>Email</label>
@@ -964,6 +975,20 @@ const MembersTab = () => {
               optional
             />
           </div>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={editStaff}
+              onChange={(e) => setEditStaff(e.target.checked)}
+              style={{ marginTop: 3 }}
+            />
+            <span style={{ fontSize: 14, color: T.gray80 }}>
+              Staff
+              <span style={{ display: 'block', fontSize: 13, color: T.gray50 }}>
+                Can create, suspend and reactivate sub-accounts.
+              </span>
+            </span>
+          </label>
           <div
             style={{
               display: 'flex',

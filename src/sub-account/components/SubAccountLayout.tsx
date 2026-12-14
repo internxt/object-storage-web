@@ -67,6 +67,7 @@ export const SubAccountLayout = ({ children }: { children: ReactNode }) => {
         consoleLabel={t('topBar.cloudAccount')}
         logoUrl={branding.logoUrl}
         onSettings={() => navigate('/subaccount/settings')}
+        onAccessKeys={() => navigate('/subaccount/settings?tab=access-keys')}
         onLogout={handleLogOut}
         user={{ email: email ?? undefined, initials: toInitials(email) }}
         billing={isAdmin && !partnerId ? { loading: billingLoading, onClick: openBilling } : undefined}

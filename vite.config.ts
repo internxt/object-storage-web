@@ -9,6 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    setupFiles: ['./src/testing/setup.ts'],
     coverage: {
       provider: 'istanbul',
       reporter: ['text', 'html', 'lcov'],

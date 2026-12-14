@@ -12,6 +12,8 @@ import { apiErrorMessage } from '../../utils/apiError';
 import { StoragePoint, StorageOverTimeChart } from '../components/StorageOverTimeChart';
 import { UsageDateRange } from '../components/UsageDateRange';
 import { ActivityPoint, DailyActivityChart } from '../components/DailyActivityChart';
+import { DeleteEntityButton, Emphasis } from '../components/DeleteEntityButton';
+import { useManagement } from '../context/useManagement';
 import { T, card, shadow, text } from '../../sub-account/tokens';
 
 const PER_PAGE = 20;
@@ -147,6 +149,7 @@ export const PartnerDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
+  const { isOwner } = useManagement();
 
   const [partner, setPartner] = useState<Partner | undefined>(undefined);
   const [partnerLoading, setPartnerLoading] = useState(true);
@@ -263,6 +266,28 @@ export const PartnerDetailPage = () => {
           <DownloadSimple size={14} />
           Export usage
         </button>
+        {isOwner && partner.status !== 'DELETED' && (
+          <div className="flex-shrink-0">
+            <DeleteEntityButton
+              description={
+                <>
+                  This will permanently delete{' '}
+                  <Emphasis>{partner.name ?? partner.email ?? partner.storageProviderId}</Emphasis>. This also deletes
+                  its{' '}
+                  <Emphasis>
+                    {partner.subAccountsCount} {partner.subAccountsCount === 1 ? 'sub-account' : 'sub-accounts'}
+                  </Emphasis>{' '}
+                  (<Emphasis>{partner.activeStorageTb.toFixed(4)} TB</Emphasis>) and their storage. This action cannot
+                  be undone.
+                </>
+              }
+              entity="partner"
+              entityEmail={partner.email}
+              onDelete={(confirmation) => partnersService.deletePartner(partner.id, confirmation)}
+              onDeleted={() => navigate('/management/partners')}
+            />
+          </div>
+        )}
       </div>
 
       <ExportDateRangeModal

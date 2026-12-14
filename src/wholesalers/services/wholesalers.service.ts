@@ -1,4 +1,5 @@
 import wholesalersAxios from '../core/wholesalers-axios';
+import { DeleteConfirmation, deleteConfirmationRequestConfig } from '../../utils/deleteConfirmation';
 import { wholesalersAuthService } from './wholesalers-auth.service';
 
 const API = '/wholesalers';
@@ -30,8 +31,8 @@ async function updatePartnerName(id: string, name: string): Promise<void> {
   await wholesalersAxios.patch(`${API}/partners/${id}`, { name });
 }
 
-async function deletePartner(id: string): Promise<void> {
-  await wholesalersAxios.delete(`${API}/partners/${id}`);
+async function deletePartner(id: string, confirmation: DeleteConfirmation): Promise<void> {
+  await wholesalersAxios.delete(`${API}/partners/${id}`, deleteConfirmationRequestConfig(confirmation));
 }
 
 export interface WholesalerPartnerUsageSummary {
@@ -42,6 +43,45 @@ export interface WholesalerPartnerUsageSummary {
 
 async function getPartnerUsageSummary(id: string): Promise<WholesalerPartnerUsageSummary> {
   const response = await wholesalersAxios.get(`${API}/partners/${id}/usages/summary`);
+  return response.data;
+}
+
+export interface PartnerMonthlyUsageItem {
+  /** 'YYYY-MM' */
+  month: string;
+  activeStorageTb: number | null;
+  partial?: true;
+}
+
+export interface PartnerMonthlyUsageChunk {
+  items: PartnerMonthlyUsageItem[];
+  nextTo: string | null;
+}
+
+async function getPartnerMonthlyUsage(
+  id: string,
+  params?: { to?: string; months?: number },
+): Promise<PartnerMonthlyUsageChunk> {
+  const response = await wholesalersAxios.get<PartnerMonthlyUsageChunk>(`${API}/partners/${id}/usages/monthly`, {
+    params,
+  });
+  return response.data;
+}
+
+export interface WholesalerPartnerMonthlyUsage {
+  partnerId: string;
+  name: string | null;
+  email: string | null;
+  status: 'ACTIVE' | 'DELETED';
+  avgActiveStorageTb: number | null;
+  partial: boolean;
+  daysCounted: number | null;
+}
+
+async function getPartnersMonthlyUsage(month: string): Promise<WholesalerPartnerMonthlyUsage[]> {
+  const response = await wholesalersAxios.get<WholesalerPartnerMonthlyUsage[]>(`${API}/usages/partners`, {
+    params: { month },
+  });
   return response.data;
 }
 
@@ -143,6 +183,8 @@ export const wholesalersService = {
   updatePartnerName,
   deletePartner,
   getPartnerUsageSummary,
+  getPartnerMonthlyUsage,
+  getPartnersMonthlyUsage,
   getUsageSummary,
   createBillingPortalSession,
 };

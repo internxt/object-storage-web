@@ -5,24 +5,13 @@ import Input from '../../components/Input';
 import { TwoFactorSetupForm } from '../../components/two-factor/TwoFactorSetupForm';
 import { TwoFactorCodeInput, TWO_FACTOR_CODE_LENGTH } from '../../components/two-factor/TwoFactorCodeInput';
 import notificationsService from '../../services/notifications.service';
-import { apiErrorCode } from '../../utils/apiError';
+import { TWO_FACTOR_SETUP_LABELS, twoFactorErrorMessage } from './twoFactorCopy';
 import { managementTwoFactorService, TwoFactorStatus } from '../services/management-two-factor.service';
 import { SectionCard } from '../../sub-account/components/SettingsAtoms';
 import { T, text, form } from '../../sub-account/tokens';
 
-const ERROR_MESSAGES: Record<string, string> = {
-  INVALID_PASSWORD: 'Incorrect password.',
-  TWO_FACTOR_INVALID_CODE: 'Invalid code. Check your authenticator app and try again.',
-  TWO_FACTOR_NO_PENDING_SETUP: 'The setup expired. Close this window and start again.',
-  TWO_FACTOR_ALREADY_ENABLED: 'Two-factor authentication is already enabled.',
-  TWO_FACTOR_NOT_ENABLED: 'Two-factor authentication is not enabled.',
-};
-
-const errorMessage = (err: unknown): string =>
-  ERROR_MESSAGES[apiErrorCode(err) ?? ''] ?? 'Something went wrong. Please try again.';
-
 type CardState =
-  { kind: 'loading' } | { kind: 'failed' } | { kind: 'legacy' } | { kind: 'ready'; status: TwoFactorStatus };
+  { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; status: TwoFactorStatus };
 
 export const TwoFactorCard = () => {
   const [state, setState] = useState<CardState>({ kind: 'loading' });
@@ -39,7 +28,7 @@ export const TwoFactorCard = () => {
     managementTwoFactorService
       .getStatus()
       .then((status) => setState({ kind: 'ready', status }))
-      .catch((err) => setState({ kind: apiErrorCode(err) === 'LEGACY_ADMIN' ? 'legacy' : 'failed' }));
+      .catch(() => setState({ kind: 'failed' }));
   }, []);
 
   const closeDisable = () => {
@@ -64,7 +53,7 @@ export const TwoFactorCard = () => {
       setState({ kind: 'ready', status: { enabled: false } });
       notificationsService.success({ text: 'Two-factor authentication disabled' });
     } catch (err) {
-      setDisableError(errorMessage(err));
+      setDisableError(twoFactorErrorMessage(err));
     } finally {
       setIsDisabling(false);
     }
@@ -76,13 +65,6 @@ export const TwoFactorCard = () => {
         return <p style={{ fontSize: 13, color: T.gray50, margin: 0 }}>Loading…</p>;
       case 'failed':
         return <p style={{ fontSize: 13, color: T.red, margin: 0 }}>Couldn't load your two-factor status.</p>;
-      case 'legacy':
-        return (
-          <p style={{ fontSize: 13, color: T.gray60, margin: 0 }}>
-            You're signed in with the shared admin credentials. Two-factor authentication needs a personal management
-            account.
-          </p>
-        );
       case 'ready':
         return (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}>
@@ -122,21 +104,10 @@ export const TwoFactorCard = () => {
           <p style={{ ...text.heading, margin: 0 }}>Set up two-factor authentication</p>
           {isSetupOpen && (
             <TwoFactorSetupForm
-              labels={{
-                scanInstructions:
-                  'Scan this QR code with your authenticator app, then enter the 6-digit code it shows.',
-                qrCodeAlt: 'Two-factor authentication QR code',
-                manualEntry: "Can't scan it? Enter this key manually:",
-                codeLabel: 'Verification code',
-                codePlaceholder: '000000',
-                loading: 'Loading…',
-                loadFailed: "Couldn't start the setup. Please try again.",
-                cancel: 'Cancel',
-                confirm: 'Confirm',
-              }}
+              labels={TWO_FACTOR_SETUP_LABELS}
               getSetup={managementTwoFactorService.getSetup}
               enable={managementTwoFactorService.enable}
-              errorMessage={errorMessage}
+              errorMessage={twoFactorErrorMessage}
               onComplete={handleEnabled}
               onCancel={() => setIsSetupOpen(false)}
             />

@@ -13,6 +13,7 @@ import { T, card, shadow } from '../../sub-account/tokens';
 import Button from '../../components/Button';
 import { ExportDateRangeModal } from '../../components/ExportDateRangeModal';
 import { apiErrorMessage } from '../../utils/apiError';
+import { useDebounce } from '../../hooks/useDebounce';
 
 const ACCENT = '#6366f1';
 const POSITIVE = '#10b981';
@@ -44,12 +45,13 @@ const unitStyle = { fontSize: 20, fontWeight: 500, color: T.gray50 };
 const PER_PAGE = 20;
 
 export const PartnersSubAccountsPage = () => {
-  const { isViewer, partnerInfo } = usePartners();
+  const { isViewer, isStaff, partnerInfo } = usePartners();
   const [usageSummary, setUsageSummary] = useState<PartnersUsageSummary | null>(null);
   const [subAccounts, setSubAccounts] = useState<SubAccount[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300, () => setPage(0));
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -77,7 +79,7 @@ export const PartnersSubAccountsPage = () => {
       const res = await partnersService.getSubAccounts({
         page,
         perPage: PER_PAGE,
-        search: search || undefined,
+        search: debouncedSearch || undefined,
         status: (statusFilter || undefined) as 'ACTIVE' | 'SUSPENDED' | 'PENDING_DELETION' | 'DELETED' | undefined,
         sortBy: activeStorageSortOrder ? 'activeStorage' : undefined,
         sortOrder: activeStorageSortOrder,
@@ -100,16 +102,7 @@ export const PartnersSubAccountsPage = () => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSubAccounts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, statusFilter, activeStorageSortOrder]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setPage(0);
-      fetchSubAccounts();
-    }, 300);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  }, [page, statusFilter, activeStorageSortOrder, debouncedSearch]);
 
   const handleSuspend = async (id: string) => {
     setPendingAccountId(id);
@@ -137,18 +130,9 @@ export const PartnersSubAccountsPage = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    setPendingAccountId(id);
-    try {
-      await partnersService.deleteSubAccount(id);
-      notificationsService.success({ text: 'Account deleted' });
-      fetchSubAccounts();
-      fetchUsageSummary();
-    } catch (err) {
-      notificationsService.error({ text: apiErrorMessage(err, 'Failed to delete account') });
-    } finally {
-      setPendingAccountId(null);
-    }
+  const handleDeleted = () => {
+    fetchSubAccounts();
+    fetchUsageSummary();
   };
 
   const handleChangePassword = async (id: string, newPassword: string) => {
@@ -251,7 +235,7 @@ export const PartnersSubAccountsPage = () => {
                 <span>Export</span>
               </Button>
             </span>
-            {!isViewer && (
+            {(!isViewer || isStaff) && (
               <button
                 onClick={() => setIsCreateModalOpen(true)}
                 style={{
@@ -398,7 +382,8 @@ export const PartnersSubAccountsPage = () => {
           partnerInfo={partnerInfo}
           onSuspend={handleSuspend}
           onReactivate={handleReactivate}
-          onDelete={handleDelete}
+          onDelete={partnersService.deleteSubAccount}
+          onDeleted={handleDeleted}
           onChangePassword={handleChangePassword}
           onRename={handleRename}
           isLoading={isLoading}
@@ -408,7 +393,8 @@ export const PartnersSubAccountsPage = () => {
             setPage(0);
             setActiveStorageSortOrder(order);
           }}
-          readOnly={isViewer}
+          readOnly={isViewer && !isStaff}
+          suspendOnly={isStaff}
         />
 
         {/* Pagination */}

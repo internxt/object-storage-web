@@ -151,8 +151,7 @@ const Modal = ({
               z-[9999]
               flex
               min-h-full
-              items-center
-              justify-center
+              py-4
               transition-opacity
               duration-150
               ease-out
@@ -166,6 +165,7 @@ const Modal = ({
               ref={modalRef}
               data-modal
               className={`
+                m-auto
                 ${width ?? 'w-full'}
                 ${maxWidth ?? 'max-w-lg'}
                 ${className ?? 'p-5'}

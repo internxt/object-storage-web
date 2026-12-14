@@ -1,10 +1,14 @@
 import { ArrowSquareOut } from '@phosphor-icons/react';
 import { Wholesaler } from '../services/wholesalers.service';
 import { T } from '../../sub-account/tokens';
+import { DeleteEntityButton, Emphasis } from './DeleteEntityButton';
+import { DeleteConfirmation } from '../../utils/deleteConfirmation';
 
 interface Props {
   wholesalers: Wholesaler[];
   isLoading: boolean;
+  onDelete?: (id: string, confirmation: DeleteConfirmation) => Promise<void>;
+  onDeleted?: () => void;
 }
 
 const formatDate = (date?: string | null) =>
@@ -22,6 +26,16 @@ const linkStyle: React.CSSProperties = {
   cursor: 'pointer',
 };
 
+const deleteDescription = (w: Wholesaler) => (
+  <>
+    This will permanently delete <Emphasis>{w.name}</Emphasis>. This also deletes its{' '}
+    <Emphasis>
+      {w.partnersCount} {w.partnersCount === 1 ? 'partner' : 'partners'}
+    </Emphasis>{' '}
+    and all their sub-accounts (<Emphasis>{w.activeStorageTb.toFixed(4)} TB</Emphasis>). This action cannot be undone.
+  </>
+);
+
 const COLUMNS = [
   { header: 'Name', align: 'left' as const },
   { header: 'Email', align: 'left' as const },
@@ -31,7 +45,9 @@ const COLUMNS = [
   { header: 'Stripe', align: 'left' as const },
 ];
 
-export const WholesalersTable = ({ wholesalers, isLoading }: Props) => {
+export const WholesalersTable = ({ wholesalers, isLoading, onDelete, onDeleted }: Props) => {
+  const columns = onDelete ? [...COLUMNS, { header: '', align: 'right' as const }] : COLUMNS;
+
   return (
     <div style={{ overflowX: 'auto', position: 'relative' }}>
       <div
@@ -54,7 +70,7 @@ export const WholesalersTable = ({ wholesalers, isLoading }: Props) => {
       <table style={{ width: '100%', fontSize: 14, textAlign: 'left', borderCollapse: 'separate', borderSpacing: 0 }}>
         <thead>
           <tr>
-            {COLUMNS.map((col, i) => (
+            {columns.map((col, i) => (
               <th
                 key={i}
                 style={{
@@ -79,7 +95,7 @@ export const WholesalersTable = ({ wholesalers, isLoading }: Props) => {
           {wholesalers.length === 0 && !isLoading ? (
             <tr>
               <td
-                colSpan={COLUMNS.length}
+                colSpan={columns.length}
                 style={{ textAlign: 'center', padding: '64px 0', color: T.gray50, fontSize: 14, fontWeight: 500 }}
               >
                 No wholesalers found
@@ -162,6 +178,25 @@ export const WholesalersTable = ({ wholesalers, isLoading }: Props) => {
                     <span style={{ color: T.gray20, fontSize: 14 }}>—</span>
                   )}
                 </td>
+                {onDelete && (
+                  <td
+                    style={{
+                      padding: '8px 16px',
+                      textAlign: 'right',
+                      borderBottom: idx < wholesalers.length - 1 ? `1px solid ${T.gray15}` : 'none',
+                    }}
+                  >
+                    <DeleteEntityButton
+                      variant="icon"
+                      ariaLabel={`Delete wholesaler ${w.name}`}
+                      entity="wholesaler"
+                      entityEmail={w.email}
+                      description={deleteDescription(w)}
+                      onDelete={(confirmation) => onDelete(w.id, confirmation)}
+                      onDeleted={() => onDeleted?.()}
+                    />
+                  </td>
+                )}
               </tr>
             ))
           )}

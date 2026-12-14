@@ -4,6 +4,7 @@ import { PartnerInfo } from '../services/partners.service';
 export interface PartnersContextType {
   isAuthenticated: boolean;
   isViewer: boolean;
+  isStaff: boolean;
   partnerInfo: PartnerInfo | null;
   twoFactorSetupRequired: boolean;
   clearTwoFactorSetupRequired: () => void;

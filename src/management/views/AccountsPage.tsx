@@ -9,6 +9,7 @@ import notificationsService from '../../services/notifications.service';
 import { T, card, shadow } from '../../sub-account/tokens';
 import { resolveConsoleUrl } from '../../utils/consoleUrl';
 import { apiErrorMessage } from '../../utils/apiError';
+import { useDebounce } from '../../hooks/useDebounce';
 
 const PER_PAGE = 20;
 const STATUS_OPTIONS = [
@@ -24,6 +25,7 @@ export const AccountsPage = () => {
   const [totalSubAccounts, setTotalSubAccounts] = useState(0);
   const [page, setPage] = useState(0);
   const [searchName, setSearchName] = useState('');
+  const debouncedSearchName = useDebounce(searchName, 300, () => setPage(0));
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [isSubAccountsLoading, setIsSubAccountsLoading] = useState(false);
@@ -50,7 +52,7 @@ export const AccountsPage = () => {
         page,
         perPage: PER_PAGE,
         status: (statusFilter as Exclude<SubAccount['status'], 'PENDING_DELETION'> | undefined) || undefined,
-        name: searchName || undefined,
+        name: debouncedSearchName || undefined,
         sortBy: activeStorageSortOrder ? 'activeStorage' : undefined,
         sortOrder: activeStorageSortOrder,
       });
@@ -72,16 +74,7 @@ export const AccountsPage = () => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSubAccounts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, statusFilter, activeStorageSortOrder]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setPage(0);
-      fetchSubAccounts();
-    }, 300);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchName]);
+  }, [page, statusFilter, activeStorageSortOrder, debouncedSearchName]);
 
   const handleSearch = (value: string) => {
     setSearchName(value);

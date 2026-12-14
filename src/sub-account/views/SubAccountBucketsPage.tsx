@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { DotsThreeVerticalIcon, EyeIcon, HardDrivesIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import { DotsThreeVerticalIcon, EyeIcon, HardDrivesIcon, PlusIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react';
 import { s3Service } from '../../services/s3.service';
 import notificationsService from '../../services/notifications.service';
 import { SubAccountRegion } from '../../services/buckets.service';
@@ -535,6 +535,13 @@ const CreateBucketModal = ({
             {!versioningEnabled ? t('buckets.createModal.objectLockVersioningRequired') : ''}
             {t('buckets.createModal.objectLockHint')}
           </p>
+          <div role="note" className="flex items-start gap-2 rounded-lg border border-orange/40 bg-orange/10 p-3">
+            <WarningIcon size={16} weight="fill" className="mt-px shrink-0 text-orange" />
+            <p className="m-0 text-[13px] leading-normal text-gray-100">
+              <strong>{t('buckets.createModal.objectLockWarningTitle')}</strong>{' '}
+              {t('buckets.createModal.objectLockWarning')}
+            </p>
+          </div>
         </div>
 
         <BucketLoggingSetup

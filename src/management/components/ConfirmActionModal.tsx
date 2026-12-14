@@ -1,15 +1,17 @@
+import { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { T, shadow, text } from '../../sub-account/tokens';
 
 const variantStyles = {
   danger: { background: T.red, color: T.white },
   success: { background: '#059669', color: T.white },
+  primary: { background: T.primary, color: T.white },
 };
 
 interface Props {
   isOpen: boolean;
   title: string;
-  description: string;
+  description: ReactNode;
   confirmLabel: string;
   variant?: keyof typeof variantStyles;
   onConfirm: () => void;
