@@ -8,7 +8,7 @@ import Modal from '../../../components/Modal';
 import Button from '../../../components/Button';
 import Dialog from '../../../components/Dialog';
 import { T, text } from '../../../sub-account/tokens';
-import { SectionCard, Pill } from '../../views/PartnersSettingsPage';
+import { SectionCard, Pill } from '../SettingsCards';
 
 const COPIED_RESET_MS = 2000;
 
@@ -20,6 +20,7 @@ export const IntegrationsTab = () => {
   const [copied, setCopied] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [revoking, setRevoking] = useState(false);
+  const [regenerateOpen, setRegenerateOpen] = useState(false);
 
   const fetchStatus = async () => {
     setLoading(true);
@@ -42,6 +43,7 @@ export const IntegrationsTab = () => {
     try {
       const { apiKey } = await acronisIntegrationService.generateApiKey();
       setGeneratedKey(apiKey);
+      setRegenerateOpen(false);
       fetchStatus();
     } catch (e) {
       notificationsService.error({ text: apiErrorMessage(e, 'Failed to generate the API key') });
@@ -107,7 +109,11 @@ export const IntegrationsTab = () => {
               Disconnect
             </Button>
           )}
-          <Button onClick={handleGenerate} loading={generating} disabled={generating || loading}>
+          <Button
+            onClick={() => (status?.connected ? setRegenerateOpen(true) : handleGenerate())}
+            loading={generating}
+            disabled={generating || loading}
+          >
             {status?.connected ? 'Regenerate API key' : 'Generate API key'}
           </Button>
         </div>
@@ -159,6 +165,20 @@ export const IntegrationsTab = () => {
         primaryActionColor="danger"
         title="Disconnect Acronis integration?"
         subtitle="Acronis will no longer be able to use the current key. Existing sub-accounts and their data are not affected."
+      />
+
+      {/* Regenerate confirmation */}
+      <Dialog
+        isOpen={regenerateOpen}
+        onClose={() => setRegenerateOpen(false)}
+        onPrimaryAction={handleGenerate}
+        onSecondaryAction={() => setRegenerateOpen(false)}
+        isLoading={generating}
+        primaryAction="Regenerate"
+        secondaryAction="Cancel"
+        primaryActionColor="danger"
+        title="Regenerate API key?"
+        subtitle="This immediately invalidates the current key. Acronis will stop working until you paste the new one."
       />
     </div>
   );
