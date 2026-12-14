@@ -41,6 +41,7 @@ export const fakeManagement = (overrides: Partial<ManagementContextType> = {}): 
 export const fakePartners = (overrides: Partial<PartnersContextType> = {}): PartnersContextType => ({
   isAuthenticated: false,
   isViewer: false,
+  isStaff: false,
   partnerInfo: null,
   twoFactorSetupRequired: false,
   clearTwoFactorSetupRequired: vi.fn(),

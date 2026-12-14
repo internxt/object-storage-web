@@ -52,6 +52,7 @@ export interface PartnerInfo {
   automaticSubAccountCreationEnabled: boolean;
   twoFactorSetupRequired?: boolean;
   hasWholesaler?: boolean;
+  role?: string;
 }
 
 async function getMe(): Promise<PartnerInfo> {
@@ -139,6 +140,7 @@ export interface PartnerMember {
   entityId: string;
   createdAt: string;
   twoFactorEnabled: boolean;
+  role?: string;
 }
 
 async function listMembers(): Promise<PartnerMember[]> {
@@ -154,7 +156,10 @@ async function deleteMember(id: string): Promise<void> {
   await partnersAxios.delete(`${API}/members/${id}`);
 }
 
-async function updateMember(id: string, dto: { email?: string; newPassword?: string }): Promise<void> {
+async function updateMember(
+  id: string,
+  dto: { email?: string; newPassword?: string; role?: 'standard' | 'staff' },
+): Promise<void> {
   await partnersAxios.patch(`${API}/members/${id}`, dto);
 }
 
