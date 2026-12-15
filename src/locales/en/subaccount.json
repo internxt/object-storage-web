@@ -285,6 +285,7 @@
       "generate": "Generate Access Key",
       "generated": "Access key generated",
       "generateFailed": "Failed to generate access key",
+      "generateLimitReached": "You already hold the maximum number of access keys. Use Reset Access Keys to start again with a single key.",
       "secondaryAccessKey": "Secondary Access Key",
       "deleteKey": "Delete Key",
       "deleted": "Access key deleted",

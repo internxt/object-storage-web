@@ -285,6 +285,7 @@
       "generate": "Generar clave de acceso",
       "generated": "Clave de acceso generada",
       "generateFailed": "No se pudo generar la clave de acceso",
+      "generateLimitReached": "Ya tienes el número máximo de claves de acceso. Usa Restablecer claves de acceso para empezar de nuevo con una sola clave.",
       "secondaryAccessKey": "Clave de acceso secundaria",
       "deleteKey": "Eliminar clave",
       "deleted": "Clave de acceso eliminada",

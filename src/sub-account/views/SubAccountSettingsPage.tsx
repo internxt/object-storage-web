@@ -35,7 +35,7 @@ import { Dropdown } from '../../components/Dropdown';
 import { formatDate, formatDateTime } from '../../utils/formatDate';
 import { copyToClipboard } from '../../utils/copyToClipboard';
 import { auditService, AuditEventItem } from '../services/audit.service';
-import { apiErrorMessage } from '../../utils/apiError';
+import { apiErrorMessage, hasApiErrorStatus } from '../../utils/apiError';
 
 // ─── Design tokens (from design spec)
 // surface-muted / input bg  → bg-gray-5   = #F3F3F8
@@ -477,8 +477,11 @@ const AccessKeysTab = ({ entityId, memberId }: { entityId: string; memberId: str
       await subAccountS3CredentialsService.createAccessKey(entityId, memberId);
       notificationsService.success({ text: t('settings.accessKeys.generated') });
       await fetchAccessKeys();
-    } catch {
-      notificationsService.error({ text: t('settings.accessKeys.generateFailed') });
+    } catch (err) {
+      const text = hasApiErrorStatus(err, 409)
+        ? t('settings.accessKeys.generateLimitReached')
+        : t('settings.accessKeys.generateFailed');
+      notificationsService.error({ text });
     } finally {
       setIsGenerating(false);
     }
