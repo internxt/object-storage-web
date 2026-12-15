@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import dayjs from 'dayjs';
 import { PlusIcon, DownloadSimpleIcon, DotsThreeIcon } from '@phosphor-icons/react';
-import { partnersService, PartnerMember } from '../services/partners.service';
+import { partnersService, PartnerMember, PartnerApiKey, CreatedPartnerApiKey } from '../services/partners.service';
 import { exportAsCSV } from '../../utils/exportUtils';
 import { ChangePasswordForm } from '../../components/ChangePasswordForm';
 import notificationsService from '../../services/notifications.service';
@@ -18,6 +18,7 @@ import { usePartners } from '../context/usePartners';
 import { TwoFactorSetupForm } from '../components/TwoFactorSetupForm';
 import { BrandingTab } from '../components/BrandingTab';
 import { apiErrorMessage } from '../../utils/apiError';
+import { copyToClipboard } from '../../utils/copyToClipboard';
 
 const Pill = ({ label, tone }: { label: string; tone: 'green' | 'gray' }) => (
   <span
@@ -1041,15 +1042,251 @@ const MembersTab = () => {
   );
 };
 
+// ─── API Keys Tab ─────────────────────────────────────────────────────────────
+
+const MAX_ACTIVE_API_KEYS = 2;
+
+const apiKeyHeaderCell: React.CSSProperties = {
+  textAlign: 'left',
+  padding: '12px 0',
+  fontSize: 10,
+  fontWeight: 600,
+  textTransform: 'uppercase',
+  letterSpacing: '0.08em',
+  color: T.gray60,
+};
+
+const apiKeyCell: React.CSSProperties = { padding: '14px 0', fontSize: 14, color: T.gray80 };
+
+const formatApiKeyDate = (date: string | null, empty: string) => (date ? dayjs(date).format('D MMM YYYY') : empty);
+
+const ApiKeysTab = () => {
+  const [apiKeys, setApiKeys] = useState<PartnerApiKey[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createName, setCreateName] = useState('');
+  const [createExpiresOn, setCreateExpiresOn] = useState('');
+  const [createLoading, setCreateLoading] = useState(false);
+  const [createdKey, setCreatedKey] = useState<CreatedPartnerApiKey | null>(null);
+
+  const [revokeTarget, setRevokeTarget] = useState<PartnerApiKey | null>(null);
+  const [revokeLoading, setRevokeLoading] = useState(false);
+
+  const fetch = async () => {
+    setLoading(true);
+    try {
+      setApiKeys(await partnersService.listApiKeys());
+    } catch (e) {
+      notificationsService.error({ text: apiErrorMessage(e, 'Failed to load API keys') });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetch();
+  }, []);
+
+  const closeCreate = () => {
+    setCreateOpen(false);
+    setCreateName('');
+    setCreateExpiresOn('');
+  };
+
+  const handleCreate = async () => {
+    setCreateLoading(true);
+    try {
+      const created = await partnersService.createApiKey({
+        name: createName.trim(),
+        expiresAt: createExpiresOn ? dayjs(createExpiresOn).endOf('day').toISOString() : undefined,
+      });
+      closeCreate();
+      setCreatedKey(created);
+      fetch();
+    } catch (e) {
+      notificationsService.error({ text: apiErrorMessage(e, 'Failed to create the API key') });
+    } finally {
+      setCreateLoading(false);
+    }
+  };
+
+  const handleRevoke = async () => {
+    if (!revokeTarget) return;
+    setRevokeLoading(true);
+    try {
+      await partnersService.revokeApiKey(revokeTarget.id);
+      notificationsService.success({ text: 'API key revoked' });
+      setRevokeTarget(null);
+      fetch();
+    } catch (e) {
+      notificationsService.error({ text: apiErrorMessage(e, 'Failed to revoke the API key') });
+    } finally {
+      setRevokeLoading(false);
+    }
+  };
+
+  const isAtLimit = apiKeys.length >= MAX_ACTIVE_API_KEYS;
+
+  return (
+    <SectionCard
+      title="API Keys"
+      subtitle={`Automate sub-account management without logging in. Up to ${MAX_ACTIVE_API_KEYS} active keys.`}
+      action={
+        <Button type="button" onClick={() => setCreateOpen(true)} disabled={loading || isAtLimit}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <PlusIcon size={14} weight="bold" />
+            Create API key
+          </span>
+        </Button>
+      }
+    >
+      {loading ? (
+        <p style={{ fontSize: 14, color: T.gray50 }}>Loading...</p>
+      ) : apiKeys.length === 0 ? (
+        <p style={{ fontSize: 14, color: T.gray50 }}>No API keys yet.</p>
+      ) : (
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead>
+            <tr style={{ borderTop: `1px solid ${T.gray20}`, borderBottom: `1px solid ${T.gray20}` }}>
+              <th style={apiKeyHeaderCell}>Name</th>
+              <th style={apiKeyHeaderCell}>Key</th>
+              <th style={apiKeyHeaderCell}>Created</th>
+              <th style={apiKeyHeaderCell}>Expires</th>
+              <th style={apiKeyHeaderCell}>Last used</th>
+              <th style={apiKeyHeaderCell} />
+            </tr>
+          </thead>
+          <tbody>
+            {apiKeys.map((apiKey) => (
+              <tr key={apiKey.id} style={{ borderBottom: `1px solid ${T.gray15}` }}>
+                <td style={{ ...apiKeyCell, fontWeight: 500, color: T.gray100 }}>{apiKey.name}</td>
+                <td style={{ ...apiKeyCell, fontFamily: 'monospace' }}>{apiKey.keyPrefix}…</td>
+                <td style={apiKeyCell}>{formatApiKeyDate(apiKey.createdAt, '—')}</td>
+                <td style={apiKeyCell}>{formatApiKeyDate(apiKey.expiresAt, 'Never')}</td>
+                <td style={apiKeyCell}>{formatApiKeyDate(apiKey.lastUsedAt, 'Never')}</td>
+                <td style={{ ...apiKeyCell, textAlign: 'right' }}>
+                  <Button variant="secondary" type="button" onClick={() => setRevokeTarget(apiKey)}>
+                    Revoke
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {isAtLimit && (
+        <p style={{ fontSize: 13, color: T.gray50, margin: '12px 0 0' }}>
+          You have {MAX_ACTIVE_API_KEYS} active keys. Revoke one to create a new one.
+        </p>
+      )}
+
+      <Modal isOpen={createOpen} onClose={closeCreate}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingTop: 4 }}>
+          <p style={{ ...text.heading, margin: 0 }}>Create API key</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <label style={form.label}>Name</label>
+            <Input value={createName} onChange={setCreateName} placeholder="e.g. Provisioning script" maxLength={100} />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <label style={form.label}>Expiration date (optional)</label>
+            <input
+              type="date"
+              value={createExpiresOn}
+              min={dayjs().add(1, 'day').format('YYYY-MM-DD')}
+              onChange={(e) => setCreateExpiresOn(e.target.value)}
+              style={{
+                height: 40,
+                background: T.white,
+                border: `1px solid ${T.gray20}`,
+                borderRadius: 8,
+                padding: '0 12px',
+                fontSize: 14,
+                color: T.gray80,
+                outline: 'none',
+              }}
+            />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 4 }}>
+            <Button variant="secondary" type="button" onClick={closeCreate} disabled={createLoading}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={createLoading || !createName.trim()}
+              loading={createLoading}
+              onClick={handleCreate}
+            >
+              Create
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal isOpen={!!createdKey} onClose={() => setCreatedKey(null)} preventClosing>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingTop: 4 }}>
+          <p style={{ ...text.heading, margin: 0 }}>Copy your API key</p>
+          <p
+            style={{
+              fontSize: 12,
+              color: T.gray60,
+              background: T.gray5,
+              borderRadius: 8,
+              padding: '8px 12px',
+              margin: 0,
+            }}
+          >
+            This is the only time the full key is shown. Store it somewhere safe: if you lose it, revoke it and create a
+            new one.
+          </p>
+          <ReadField label={createdKey?.name ?? ''} value={createdKey?.key ?? ''} />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 4 }}>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={async () => {
+                if (!createdKey) return;
+                await copyToClipboard(createdKey.key);
+                notificationsService.success({ text: 'API key copied' });
+              }}
+            >
+              Copy
+            </Button>
+            <Button type="button" onClick={() => setCreatedKey(null)}>
+              Done
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Dialog
+        isOpen={!!revokeTarget}
+        onClose={() => setRevokeTarget(null)}
+        onPrimaryAction={handleRevoke}
+        onSecondaryAction={() => setRevokeTarget(null)}
+        isLoading={revokeLoading}
+        primaryAction="Revoke"
+        secondaryAction="Cancel"
+        primaryActionColor="danger"
+        title="Revoke API key?"
+        subtitle={`Requests using "${revokeTarget?.name}" will be rejected right away. This cannot be undone.`}
+      />
+    </SectionCard>
+  );
+};
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-type Tab = 'profile' | 'usage' | 'members' | 'branding';
+type Tab = 'profile' | 'usage' | 'members' | 'branding' | 'api-keys';
 
 const TABS: { key: Tab; label: string }[] = [
   { key: 'profile', label: 'Profile' },
   { key: 'usage', label: 'Usage' },
   { key: 'members', label: 'Members' },
   { key: 'branding', label: 'Branding' },
+  ...(import.meta.env.VITE_ENABLE_PARTNER_API_KEYS === 'true' ? [{ key: 'api-keys' as const, label: 'API Keys' }] : []),
 ];
 
 export const PartnersSettingsPage = () => {
@@ -1107,6 +1344,7 @@ export const PartnersSettingsPage = () => {
       {!isViewer && activeTab === 'usage' && <UsageTab />}
       {!isViewer && activeTab === 'members' && <MembersTab />}
       {!isViewer && activeTab === 'branding' && <BrandingTab />}
+      {!isViewer && activeTab === 'api-keys' && <ApiKeysTab />}
     </div>
   );
 };
