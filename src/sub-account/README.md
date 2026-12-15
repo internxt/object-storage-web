@@ -1134,17 +1134,26 @@ And no new member is added to the list
 ### Access Keys tab
 
 - When the user opens the Access Keys tab,
-  then they see the access key ID (masked by default) and its creation date.
-- When the user clicks the eye icon,
-  then the access key is revealed.
-- When the user clicks Copy on the access key or secret key,
+  then they see every access key they hold (masked by default) with its creation date,
+  and the oldest one is labeled Primary.
+- When the user clicks the eye icon on a key,
+  then that access key is revealed.
+- When the user clicks Copy on the access key or secret key of any key,
   then the value is copied to the clipboard.
-- When the user clicks Regenerate,
-  then a confirmation dialog is shown warning that the current key will be invalidated.
+- When the user clicks Generate Access Key in Manage Access Keys,
+  then a secondary key is created and listed below the primary one.
+- Given the user already holds 2 keys (the maximum allowed),
+  then Generate Access Key is disabled.
+- When the user clicks Delete Key on the secondary key and confirms,
+  then that key is invalidated and removed from the list.
+- Given a key is the primary one,
+  then it offers no Delete Key option.
+- When the user clicks Reset Access Keys,
+  then a confirmation dialog is shown warning that every key, primary included, will be invalidated.
 - When the user confirms,
-  then a new access key and secret key are generated and shown.
+  then all keys are deleted and a single new primary key is created and shown.
 - When the user cancels,
-  then the existing key is preserved.
+  then the existing keys are preserved.
 
 - Given the user is anywhere in the console,
   when they click the Access Keys shortcut in the header (left of the language selector),
