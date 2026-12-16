@@ -67,23 +67,15 @@ describe('partners partnersService', () => {
     });
   });
 
-  test.each([
-    [undefined, {}],
-    ['', {}],
-    ['   ', {}],
-    ['08001', { postalCode: '08001' }],
-  ])(
-    'when creating a sub-account with postal code %j, then it sends only a non-blank code',
-    async (postalCode, address) => {
-      const req = captureRequest();
-      const account = { name: 'Client', email: 'client@internxt.com', password: 'secret', country: 'ES' };
+  test('when creating a sub-account, then the request omits country and postal code', async () => {
+    const req = captureRequest();
+    const account = { name: 'Client', email: 'client@internxt.com', password: 'secret', companyVatId: 'ES12345678' };
 
-      await partnersService.createSubAccount({ ...account, postalCode });
+    await partnersService.createSubAccount({ ...account, country: 'ES', postalCode: '08001' });
 
-      expect(req.get()?.url).toBe('/partners/sub-accounts');
-      expect(parseBody(req.get()?.data)).toEqual({ ...account, ...address });
-    },
-  );
+    expect(req.get()?.url).toBe('/partners/sub-accounts');
+    expect(parseBody(req.get()?.data)).toEqual(account);
+  });
 
   test('when updateSubAccountName is called, then it PATCHes the sub-account name', async () => {
     const req = captureRequest();

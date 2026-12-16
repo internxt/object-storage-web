@@ -25,32 +25,34 @@ const spec: CreateAccountModalSpec = {
 describe('CreateSubAccountModal', () => {
   describeCreateAccountModalContract(spec);
 
-  describe('postal code', () => {
+  describe('billing address', () => {
     const partners = createAccountModalHelpers({
       ...spec,
-      render: (props) => <CreateSubAccountModal {...props} consoleUrl={CONSOLE_URL} postalCodeOptional />,
+      render: (props) => <CreateSubAccountModal {...props} consoleUrl={CONSOLE_URL} showBillingAddress={false} />,
       fillRest: undefined,
     });
     const management = createAccountModalHelpers({ ...spec, fillRest: undefined });
     const country = () => screen.getByRole('combobox');
     const postalCode = () => screen.getByPlaceholderText('12345');
 
-    test('when Partners leaves postal code blank, then selecting a country allows submission', async () => {
+    test('when Partners creates a sub-account, then the billing fields are hidden and the form can submit', async () => {
       const { user, onSubmit } = partners.setup();
       await partners.fillValid(user);
 
-      expect(screen.getByText('Postal Code (optional)')).toBeInTheDocument();
-      expect(partners.createButton()).toBeDisabled();
-
-      await user.selectOptions(country(), 'ES');
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText('12345')).not.toBeInTheDocument();
       expect(partners.createButton()).toBeEnabled();
       await user.click(partners.createButton());
-      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ country: 'ES' }));
+      expect(onSubmit).toHaveBeenCalledOnce();
     });
 
-    test('when Management leaves postal code blank, then submission is blocked until it is provided', async () => {
+    test('when Management creates a sub-account, then submission requires both billing fields', async () => {
       const { user, onSubmit } = management.setup();
       await management.fillValid(user);
+      await user.type(postalCode(), '08001');
+      expect(management.createButton()).toBeDisabled();
+
+      await user.clear(postalCode());
       await user.selectOptions(country(), 'ES');
 
       expect(screen.getByText('Postal Code')).toBeInTheDocument();

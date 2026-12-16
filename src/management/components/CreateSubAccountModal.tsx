@@ -19,7 +19,7 @@ interface Props {
   onClose: () => void;
   onSubmit: (dto: CreateSubAccountDto) => Promise<void>;
   consoleUrl: string;
-  postalCodeOptional?: boolean;
+  showBillingAddress?: boolean;
 }
 
 type FormValues = CreateSubAccountDto & { confirmPassword?: string };
@@ -29,7 +29,7 @@ interface SuccessData {
   password: string;
 }
 
-export const CreateSubAccountModal = ({ isOpen, onClose, onSubmit, consoleUrl, postalCodeOptional }: Props) => {
+export const CreateSubAccountModal = ({ isOpen, onClose, onSubmit, consoleUrl, showBillingAddress = true }: Props) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string>();
   const [successData, setSuccessData] = useState<SuccessData | null>(null);
@@ -42,7 +42,7 @@ export const CreateSubAccountModal = ({ isOpen, onClose, onSubmit, consoleUrl, p
     control,
     reset,
     formState: { errors, isValid },
-  } = useForm<FormValues>({ mode: 'all' });
+  } = useForm<FormValues>({ mode: 'all', defaultValues: { country: '', postalCode: '' } });
 
   const password = useWatch({ control, name: 'password' });
   const passwordErrors = password ? validatePassword(password) : [];
@@ -194,38 +194,36 @@ export const CreateSubAccountModal = ({ isOpen, onClose, onSubmit, consoleUrl, p
             {passwordErrors.length > 0 && <PasswordRequirements errors={passwordErrors} />}
           </Field>
 
-          <Field label="Country" error={errors.country?.message}>
-            <div className="relative">
-              <select
-                {...register('country', { required: 'Country is required' })}
-                className={`${inputClass(errors.country)} appearance-none bg-white pr-8`}
-                defaultValue=""
-              >
-                <option value="" disabled>
-                  Select a country
-                </option>
-                {COUNTRIES.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {getFlagEmoji(c.value)} {c.label}
-                  </option>
-                ))}
-              </select>
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">▾</span>
-            </div>
-          </Field>
+          {showBillingAddress && (
+            <>
+              <Field label="Country" error={errors.country?.message}>
+                <div className="relative">
+                  <select
+                    {...register('country', { required: 'Country is required' })}
+                    className={`${inputClass(errors.country)} appearance-none bg-white pr-8`}
+                  >
+                    <option value="" disabled>
+                      Select a country
+                    </option>
+                    {COUNTRIES.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {getFlagEmoji(c.value)} {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">▾</span>
+                </div>
+              </Field>
 
-          <Field
-            label={postalCodeOptional ? 'Postal Code (optional)' : 'Postal Code'}
-            error={errors.postalCode?.message}
-          >
-            <input
-              {...register('postalCode', {
-                required: !postalCodeOptional && 'Postal code is required',
-              })}
-              placeholder="12345"
-              className={inputClass(errors.postalCode)}
-            />
-          </Field>
+              <Field label="Postal Code" error={errors.postalCode?.message}>
+                <input
+                  {...register('postalCode', { required: 'Postal code is required' })}
+                  placeholder="12345"
+                  className={inputClass(errors.postalCode)}
+                />
+              </Field>
+            </>
+          )}
 
           {error && <p className="text-sm text-red">{error}</p>}
 
