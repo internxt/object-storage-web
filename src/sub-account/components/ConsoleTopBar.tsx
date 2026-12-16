@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { GlobeIcon, CaretDownIcon, GearSixIcon, SignOutIcon, ArrowSquareOutIcon, KeyIcon } from '@phosphor-icons/react';
 import { T, shadow } from '../tokens';
 import { BrandLogo } from '../../components/BrandLogo';
+import { HelpCenterLink } from '../../components/HelpCenterLink';
 
 const LANGUAGES = [
   { code: 'en', label: 'English' },
@@ -117,6 +118,7 @@ export interface ConsoleTopBarProps {
   onLogout: () => void;
   user: { email?: string; initials: string };
   billing?: { loading: boolean; onClick: () => void };
+  showHelpCenter?: boolean;
   logoUrl: string | null;
 }
 
@@ -282,6 +284,7 @@ export const ConsoleTopBar = ({
   onLogout,
   user,
   billing,
+  showHelpCenter = false,
   logoUrl,
 }: ConsoleTopBarProps) => {
   const { t } = useTranslation('subaccount');
@@ -387,6 +390,8 @@ export const ConsoleTopBar = ({
 
       {/* Right group */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        {showHelpCenter && <HelpCenterLink />}
+
         <button
           onClick={onAccessKeys}
           style={{
