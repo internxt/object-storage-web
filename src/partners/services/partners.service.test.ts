@@ -67,14 +67,23 @@ describe('partners partnersService', () => {
     });
   });
 
-  test('when createSubAccount is called, then it posts the new sub-account', async () => {
-    const req = captureRequest();
+  test.each([
+    [undefined, {}],
+    ['', {}],
+    ['   ', {}],
+    ['08001', { postalCode: '08001' }],
+  ])(
+    'when creating a sub-account with postal code %j, then it sends only a non-blank code',
+    async (postalCode, address) => {
+      const req = captureRequest();
+      const account = { name: 'Client', email: 'client@internxt.com', password: 'secret', country: 'ES' };
 
-    await partnersService.createSubAccount({ name: 'Client', email: 'client@internxt.com', password: 'secret' });
+      await partnersService.createSubAccount({ ...account, postalCode });
 
-    expect(req.get()?.url).toBe('/partners/sub-accounts');
-    expect(parseBody(req.get()?.data)).toEqual({ name: 'Client', email: 'client@internxt.com', password: 'secret' });
-  });
+      expect(req.get()?.url).toBe('/partners/sub-accounts');
+      expect(parseBody(req.get()?.data)).toEqual({ ...account, ...address });
+    },
+  );
 
   test('when updateSubAccountName is called, then it PATCHes the sub-account name', async () => {
     const req = captureRequest();

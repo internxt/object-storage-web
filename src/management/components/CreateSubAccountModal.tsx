@@ -19,6 +19,7 @@ interface Props {
   onClose: () => void;
   onSubmit: (dto: CreateSubAccountDto) => Promise<void>;
   consoleUrl: string;
+  postalCodeOptional?: boolean;
 }
 
 type FormValues = CreateSubAccountDto & { confirmPassword?: string };
@@ -28,7 +29,7 @@ interface SuccessData {
   password: string;
 }
 
-export const CreateSubAccountModal = ({ isOpen, onClose, onSubmit, consoleUrl }: Props) => {
+export const CreateSubAccountModal = ({ isOpen, onClose, onSubmit, consoleUrl, postalCodeOptional }: Props) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string>();
   const [successData, setSuccessData] = useState<SuccessData | null>(null);
@@ -213,10 +214,13 @@ export const CreateSubAccountModal = ({ isOpen, onClose, onSubmit, consoleUrl }:
             </div>
           </Field>
 
-          <Field label="Postal Code" error={errors.postalCode?.message}>
+          <Field
+            label={postalCodeOptional ? 'Postal Code (optional)' : 'Postal Code'}
+            error={errors.postalCode?.message}
+          >
             <input
               {...register('postalCode', {
-                required: 'Postal code is required',
+                required: !postalCodeOptional && 'Postal code is required',
               })}
               placeholder="12345"
               className={inputClass(errors.postalCode)}
