@@ -71,6 +71,9 @@ export const isAccessDeniedError = (err: unknown): boolean =>
   (err as { name?: string })?.name === 'AccessDenied' ||
   (err as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode === 403;
 
+export const s3ErrorMessage = (err: unknown, fallback: string): string =>
+  err instanceof Error && err.message ? err.message : fallback;
+
 export const s3Service = {
   listBuckets: async (
     client: S3Client,
