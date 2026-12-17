@@ -69,7 +69,7 @@ describe('partners partnersService', () => {
 
   test('when creating a sub-account, then the request omits country and postal code', async () => {
     const req = captureRequest();
-    const account = { name: 'Client', email: 'client@internxt.com', password: 'secret', companyVatId: 'ES12345678' };
+    const account = { name: 'Client', email: 'client@internxt.com', password: 'secret' };
 
     await partnersService.createSubAccount({ ...account, country: 'ES', postalCode: '08001' });
 
