@@ -82,7 +82,8 @@ async function createSubAccount(dto: {
   postalCode?: string;
   companyVatId?: string;
 }): Promise<void> {
-  await partnersAxios.post(`${API}/sub-accounts`, dto);
+  const { name, email, password } = dto;
+  await partnersAxios.post(`${API}/sub-accounts`, { name, email, password });
 }
 
 async function updateSubAccountName(id: string, name: string): Promise<void> {

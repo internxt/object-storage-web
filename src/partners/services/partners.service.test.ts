@@ -67,13 +67,14 @@ describe('partners partnersService', () => {
     });
   });
 
-  test('when createSubAccount is called, then it posts the new sub-account', async () => {
+  test('when creating a sub-account, then the request omits country and postal code', async () => {
     const req = captureRequest();
+    const account = { name: 'Client', email: 'client@internxt.com', password: 'secret' };
 
-    await partnersService.createSubAccount({ name: 'Client', email: 'client@internxt.com', password: 'secret' });
+    await partnersService.createSubAccount({ ...account, country: 'ES', postalCode: '08001' });
 
     expect(req.get()?.url).toBe('/partners/sub-accounts');
-    expect(parseBody(req.get()?.data)).toEqual({ name: 'Client', email: 'client@internxt.com', password: 'secret' });
+    expect(parseBody(req.get()?.data)).toEqual(account);
   });
 
   test('when updateSubAccountName is called, then it PATCHes the sub-account name', async () => {
