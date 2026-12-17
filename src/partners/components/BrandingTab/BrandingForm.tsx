@@ -3,7 +3,7 @@ import Button from '../../../components/Button';
 import Input from '../../../components/Input';
 import { T, text } from '../../../sub-account/tokens';
 import { DEFAULT_PRIMARY_COLOUR, type BrandingFormValues } from './constants';
-import { validateConsoleHostname, validateLogoUrl, validatePrimaryColour } from './service';
+import { validateConsoleHostname, validateHelpCenterUrl, validateLogoUrl, validatePrimaryColour } from './service';
 import { CustomDomainInstructions } from './CustomDomainInstructions';
 
 type BrandingFormProps = {
@@ -15,24 +15,29 @@ type BrandingFormProps = {
   onReset: () => void;
 };
 
+const UNTOUCHED = { logoUrl: false, primaryColor: false, consoleHostname: false, helpCenterButtonUrl: false };
+
 export function BrandingForm({ branding, loading, saving, onChange, onSave, onReset }: BrandingFormProps) {
-  const [touched, setTouched] = useState({ logoUrl: false, primaryColor: false, consoleHostname: false });
+  const [touched, setTouched] = useState(UNTOUCHED);
   const { isValid: isValidLogoUrl, error: logoUrlError } = validateLogoUrl(branding.logoUrl);
   const { isValid: isValidPrimaryColor, error: primaryColorError } = validatePrimaryColour(branding.primaryColor);
   const { isValid: isValidConsoleHostname, error: consoleHostnameError } = validateConsoleHostname(
     branding.consoleHostname,
   );
-  const isValid = isValidLogoUrl && isValidPrimaryColor && isValidConsoleHostname;
+  const { isValid: isValidHelpCenterUrl, error: helpCenterButtonUrlError } = validateHelpCenterUrl(
+    branding.helpCenterButtonUrl.trim(),
+  );
+  const isValid = isValidLogoUrl && isValidPrimaryColor && isValidConsoleHostname && isValidHelpCenterUrl;
   const isFormDisabled = loading || saving;
   const isSaveDisabled = isFormDisabled || !isValid;
 
   function reset() {
-    setTouched({ logoUrl: false, primaryColor: false, consoleHostname: false });
+    setTouched(UNTOUCHED);
     onReset();
   }
 
   async function save() {
-    setTouched({ logoUrl: true, primaryColor: true, consoleHostname: true });
+    setTouched({ logoUrl: true, primaryColor: true, consoleHostname: true, helpCenterButtonUrl: true });
     if (isValid) await onSave();
   }
 
@@ -118,6 +123,22 @@ export function BrandingForm({ branding, loading, saving, onChange, onSave, onRe
           </p>
         </div>
         <CustomDomainInstructions hostname={branding.consoleHostname?.trim().toLowerCase() ?? undefined} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <Input
+            label="Help Center URL"
+            placeholder="https://help.example.com"
+            value={branding.helpCenterButtonUrl}
+            disabled={loading}
+            onChange={(helpCenterButtonUrl) => onChange({ helpCenterButtonUrl })}
+            onBlur={() => setTouched((value) => ({ ...value, helpCenterButtonUrl: true }))}
+            accent={touched.helpCenterButtonUrl && helpCenterButtonUrlError ? 'error' : undefined}
+            message={touched.helpCenterButtonUrl ? helpCenterButtonUrlError : undefined}
+          />
+          <p style={{ ...text.hint, margin: 0 }}>
+            Your sub-accounts see a Help Center button in their console header that opens this URL. Leave it empty to
+            hide the button.
+          </p>
+        </div>
         <p style={{ ...text.hint, margin: '-10px 0 0' }}>
           Leave any field empty to keep the default Internxt value. Reset values clears all fields; save to apply the
           reset.

@@ -118,7 +118,7 @@ export interface ConsoleTopBarProps {
   onLogout: () => void;
   user: { email?: string; initials: string };
   billing?: { loading: boolean; onClick: () => void };
-  showHelpCenter?: boolean;
+  helpCenter?: { url?: string };
   logoUrl: string | null;
 }
 
@@ -284,7 +284,7 @@ export const ConsoleTopBar = ({
   onLogout,
   user,
   billing,
-  showHelpCenter = false,
+  helpCenter,
   logoUrl,
 }: ConsoleTopBarProps) => {
   const { t } = useTranslation('subaccount');
@@ -390,7 +390,7 @@ export const ConsoleTopBar = ({
 
       {/* Right group */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        {showHelpCenter && <HelpCenterLink />}
+        {helpCenter && <HelpCenterLink url={helpCenter.url} />}
 
         <button
           onClick={onAccessKeys}
