@@ -1,0 +1,52 @@
+{
+  "src/components/auth/ResetPasswordView.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/core/config/axios.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/management/core/management-axios.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/partners/components/BrandingTab/service.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/partners/components/ChangePasswordModal.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/partners/core/partners-axios.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/services/captcha.service.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/sub-account/core/sub-account-axios.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/sub-account/services/sub-account-sso.service.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/wholesalers/core/wholesalers-axios.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  }
+}
