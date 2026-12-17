@@ -339,6 +339,35 @@ And the Bucket Versioning toggle is enabled
 When the user enables the Object Locking toggle
 Then object locking will be permanently enabled for the bucket on creation
 
+#### Scenario: Default retention option appears only with Object Locking
+
+Given the user is in the Create Bucket dialog
+When Object Locking is enabled
+Then a "Set default retention" checkbox is shown
+And when Object Locking or Versioning is turned off, the checkbox and its settings are hidden and reset
+
+#### Scenario: Configure default retention on creation
+
+Given Object Locking is enabled in the Create Bucket dialog
+When the user checks "Set default retention"
+Then the user can pick Governance or Compliance mode and a duration in days or years
+And the Create button stays disabled until a time scale and a whole-number duration of at least 1 are set
+And a decimal or zero duration keeps the Create button disabled
+
+#### Scenario: Create a bucket with default retention
+
+Given the user has configured a default retention in the Create Bucket dialog
+When the user clicks Create
+Then the bucket is created first
+And the default retention rule is then saved on that bucket
+
+#### Scenario: Default retention fails after the bucket is created
+
+Given the bucket was created successfully
+When saving the default retention rule fails
+Then the bucket still exists
+And the user is told to set the retention from the bucket's Properties
+
 #### Scenario: Cancel bucket creation
 
 Given the Create Bucket dialog is open
