@@ -21,10 +21,21 @@ export function mapToBranding(value: unknown): SubAccountBranding | null {
   if (primaryColor !== null && (typeof primaryColor !== 'string' || !HEX_COLOUR_PATTERN.test(primaryColor)))
     return null;
 
+  const helpCenterButtonUrl = mapToHelpCenterButtonUrl(value);
+
   return {
     logoUrl,
     primaryColor,
+    helpCenterButtonUrl,
   };
+}
+
+function mapToHelpCenterButtonUrl(value: object): string | null {
+  if ('helpCenterButtonUrl' in value && typeof value.helpCenterButtonUrl === 'string') {
+    return value.helpCenterButtonUrl;
+  }
+
+  return null;
 }
 
 export function getBrandingCacheKey(subAccountId?: string): string {
@@ -51,7 +62,11 @@ export function isSharedConsoleHostname(hostname = window.location.hostname): bo
 }
 
 export function isSameBranding(first: SubAccountBranding | null, second: SubAccountBranding): boolean {
-  return first?.logoUrl === second.logoUrl && first?.primaryColor === second.primaryColor;
+  return (
+    first?.logoUrl === second.logoUrl &&
+    first?.primaryColor === second.primaryColor &&
+    first?.helpCenterButtonUrl === second.helpCenterButtonUrl
+  );
 }
 
 export function cacheBranding(cacheKey: string, branding: SubAccountBranding): void {

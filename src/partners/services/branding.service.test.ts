@@ -21,13 +21,22 @@ describe('brandingService', () => {
     let seenConfig: { url?: string; data?: string } | undefined;
     partnersAxios.defaults.adapter = mockAdapter((config) => {
       seenConfig = config;
-      return { status: 200, data: { logoUrl: null, primaryColor: '#fff', consoleHostname: 'partner.internxt.com' } };
+      return {
+        status: 200,
+        data: {
+          logoUrl: null,
+          primaryColor: '#fff',
+          consoleHostname: 'partner.internxt.com',
+          helpCenterButtonUrl: 'https://help.partner.com',
+        },
+      };
     });
 
     const result = await brandingService.updateBranding({
       logoUrl: null,
       primaryColor: '#fff',
       consoleHostname: 'partner.internxt.com',
+      helpCenterButtonUrl: 'https://help.partner.com',
     });
 
     expect(seenConfig?.url).toBe('/branding');
@@ -35,7 +44,13 @@ describe('brandingService', () => {
       logoUrl: null,
       primaryColor: '#fff',
       consoleHostname: 'partner.internxt.com',
+      helpCenterButtonUrl: 'https://help.partner.com',
     });
-    expect(result).toEqual({ logoUrl: null, primaryColor: '#fff', consoleHostname: 'partner.internxt.com' });
+    expect(result).toEqual({
+      logoUrl: null,
+      primaryColor: '#fff',
+      consoleHostname: 'partner.internxt.com',
+      helpCenterButtonUrl: 'https://help.partner.com',
+    });
   });
 });

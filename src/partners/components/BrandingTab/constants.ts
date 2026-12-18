@@ -10,10 +10,12 @@ export type BrandingFormValues = {
   logoUrl: string;
   primaryColor: string;
   consoleHostname: string;
+  helpCenterButtonUrl: string;
 };
 
 export const initialState: BrandingFormValues = {
   logoUrl: '',
   primaryColor: '',
   consoleHostname: '',
+  helpCenterButtonUrl: '',
 };
