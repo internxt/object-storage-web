@@ -4,9 +4,6 @@ import { T } from '../sub-account/tokens';
 
 const HELP_CENTER_URL = 'https://help.internxt.com/en/collections/10286865-internxt-s3';
 
-/**
- * Opens a Help Center in a new tab: the Internxt S3 Help Center unless a partner's `url` is given.
- */
 export const HelpCenterLink = ({ url = HELP_CENTER_URL }: { url?: string }) => {
   const { t } = useTranslation('common');
 

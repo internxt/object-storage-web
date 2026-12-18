@@ -21,7 +21,6 @@ export function mapToBranding(value: unknown): SubAccountBranding | null {
   if (primaryColor !== null && (typeof primaryColor !== 'string' || !HEX_COLOUR_PATTERN.test(primaryColor)))
     return null;
 
-  // A missing or malformed URL (older cache entries, older API) hides the Help Center button.
   const helpCenterButtonUrl = mapToHelpCenterButtonUrl(value);
 
   return {

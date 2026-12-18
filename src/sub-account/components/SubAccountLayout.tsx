@@ -11,10 +11,6 @@ import notificationsService from '../../services/notifications.service';
 import { T } from '../tokens';
 import Skeleton, { SkeletonTheme } from 'react-loading-skeleton';
 
-/**
- * Branding belongs to partners. A branded console shows only the partner's own Help Center, and only when the
- * partner set a URL: it never falls back to the Internxt one. Unbranded consoles get the Internxt one.
- */
 const getHelpCenter = (isBranded: boolean, branding: SubAccountBranding): { url?: string } | undefined => {
   if (!isBranded) {
     return {};
