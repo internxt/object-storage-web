@@ -16,7 +16,8 @@ import {
   ArrowCounterClockwiseIcon,
 } from '@phosphor-icons/react';
 import subAccountAxios from '../core/sub-account-axios';
-import { subAccountS3CredentialsService, MemberAccessKey } from '../services/sub-account-s3-credentials.service';
+import { MemberAccessKey } from '../services/sub-account-s3-credentials.service';
+import { useMemberAccessKeys } from '../hooks/useMemberAccessKeys';
 import { subAccountAuthService } from '../services/sub-account-auth.service';
 import { useSubAccount } from '../context/useSubAccount';
 import notificationsService from '../../services/notifications.service';
@@ -35,7 +36,7 @@ import { Dropdown } from '../../components/Dropdown';
 import { formatDate, formatDateTime } from '../../utils/formatDate';
 import { copyToClipboard } from '../../utils/copyToClipboard';
 import { auditService, AuditEventItem } from '../services/audit.service';
-import { apiErrorMessage, hasApiErrorStatus } from '../../utils/apiError';
+import { apiErrorMessage } from '../../utils/apiError';
 
 // ─── Design tokens (from design spec)
 // surface-muted / input bg  → bg-gray-5   = #F3F3F8
@@ -421,35 +422,13 @@ const MembersTab = ({
 
 // ─── Access Keys Tab ──────────────────────────────────────────────────────────
 
-const MAX_ACCESS_KEYS = 2;
-
 const AccessKeysTab = ({ entityId, memberId }: { entityId: string; memberId: string }) => {
   const { t } = useTranslation('subaccount');
-  const [accessKeys, setAccessKeys] = useState<MemberAccessKey[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const { accessKeys, isLoading, isRegenerating, isDeleting, canGenerate, generate, regenerate, remove } =
+    useMemberAccessKeys(entityId, memberId);
   const [revealedKeyIds, setRevealedKeyIds] = useState<string[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [isRegenerating, setIsRegenerating] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
   const [keyToDelete, setKeyToDelete] = useState<MemberAccessKey | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  const fetchAccessKeys = async () => {
-    setIsLoading(true);
-    try {
-      setAccessKeys(await subAccountS3CredentialsService.listAccessKeys(entityId, memberId));
-    } catch {
-      notificationsService.error({ text: t('settings.accessKeys.loadFailed') });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchAccessKeys();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entityId, memberId]);
 
   const toggleRevealed = (accessKeyId: string) =>
     setRevealedKeyIds((ids) =>
@@ -457,49 +436,14 @@ const AccessKeysTab = ({ entityId, memberId }: { entityId: string; memberId: str
     );
 
   const onRegenerate = async () => {
-    setIsRegenerating(true);
-    try {
-      await subAccountS3CredentialsService.regenerateCredentials(entityId, memberId);
-      setRevealedKeyIds([]);
-      setConfirmOpen(false);
-      notificationsService.success({ text: t('settings.accessKeys.regenerated') });
-      await fetchAccessKeys();
-    } catch {
-      notificationsService.error({ text: t('settings.accessKeys.regenerateFailed') });
-    } finally {
-      setIsRegenerating(false);
-    }
-  };
-
-  const onGenerate = async () => {
-    setIsGenerating(true);
-    try {
-      await subAccountS3CredentialsService.createAccessKey(entityId, memberId);
-      notificationsService.success({ text: t('settings.accessKeys.generated') });
-      await fetchAccessKeys();
-    } catch (err) {
-      const text = hasApiErrorStatus(err, 409)
-        ? t('settings.accessKeys.generateLimitReached')
-        : t('settings.accessKeys.generateFailed');
-      notificationsService.error({ text });
-    } finally {
-      setIsGenerating(false);
-    }
+    if (!(await regenerate())) return;
+    setRevealedKeyIds([]);
+    setConfirmOpen(false);
   };
 
   const onDelete = async () => {
     if (!keyToDelete) return;
-    setIsDeleting(true);
-    try {
-      await subAccountS3CredentialsService.deleteAccessKey(entityId, memberId, keyToDelete.accessKeyId);
-      setKeyToDelete(null);
-      notificationsService.success({ text: t('settings.accessKeys.deleted') });
-      await fetchAccessKeys();
-    } catch {
-      notificationsService.error({ text: t('settings.accessKeys.deleteFailed') });
-    } finally {
-      setIsDeleting(false);
-    }
+    if (await remove(keyToDelete.accessKeyId)) setKeyToDelete(null);
   };
 
   return (
@@ -524,8 +468,8 @@ const AccessKeysTab = ({ entityId, memberId }: { entityId: string; memberId: str
           items={[
             {
               label: t('settings.accessKeys.generate'),
-              onClick: onGenerate,
-              disabled: isLoading || isGenerating || accessKeys.length >= MAX_ACCESS_KEYS,
+              onClick: generate,
+              disabled: !canGenerate,
               render: () => (
                 <span className="flex items-center gap-3 text-sm">
                   <KeyIcon size={16} />
