@@ -18,6 +18,7 @@ import {
   GetBucketLocationCommand,
   GetBucketAclCommand,
   ListObjectVersionsCommand,
+  ListMultipartUploadsCommand,
 } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -32,6 +33,20 @@ export const RetentionMode = {
 export type RetentionMode = (typeof RetentionMode)[keyof typeof RetentionMode];
 
 export type VersioningStatus = 'Enabled' | 'Suspended' | 'Unversioned';
+
+export interface BucketLeftovers {
+  objects: boolean;
+  previousVersions: boolean;
+  deleteMarkers: boolean;
+  multipartUploads: boolean;
+}
+
+export class BucketNotEmptyError extends Error {
+  constructor(public readonly leftovers: BucketLeftovers) {
+    super('Bucket is not empty.');
+    this.name = 'BucketNotEmptyError';
+  }
+}
 
 export interface S3Bucket {
   name: string;
@@ -425,7 +440,27 @@ export const s3Service = {
     );
   },
 
+  getBucketLeftovers: async (client: S3Client, bucket: string): Promise<BucketLeftovers> => {
+    const [objects, versions, uploads] = await Promise.all([
+      client.send(new ListObjectsV2Command({ Bucket: bucket, MaxKeys: 1 })).catch(() => undefined),
+      client.send(new ListObjectVersionsCommand({ Bucket: bucket, MaxKeys: 1000 })).catch(() => undefined),
+      client.send(new ListMultipartUploadsCommand({ Bucket: bucket, MaxUploads: 1 })).catch(() => undefined),
+    ]);
+
+    return {
+      objects: (objects?.KeyCount ?? 0) > 0,
+      previousVersions: (versions?.Versions ?? []).some((version) => !version.IsLatest),
+      deleteMarkers: (versions?.DeleteMarkers ?? []).length > 0,
+      multipartUploads: (uploads?.Uploads ?? []).length > 0,
+    };
+  },
+
   deleteBucket: async (client: S3Client, bucket: string): Promise<void> => {
+    const leftovers = await s3Service.getBucketLeftovers(client, bucket);
+    if (Object.values(leftovers).some(Boolean)) {
+      throw new BucketNotEmptyError(leftovers);
+    }
+
     try {
       await client.send(new DeleteBucketCommand({ Bucket: bucket }));
     } catch (err) {

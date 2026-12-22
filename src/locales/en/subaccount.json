@@ -376,6 +376,13 @@
     "roleAdmin": "Admin",
     "submit": "Add Member"
   },
+  "bucketNotEmpty": {
+    "message": "This bucket cannot be deleted because it still contains: {{found}}. Remove them first; turn on \"Show versions\" in the bucket to see versions and delete markers.",
+    "objects": "objects",
+    "previousVersions": "previous object versions",
+    "deleteMarkers": "delete markers",
+    "multipartUploads": "incomplete multipart uploads"
+  },
   "deleteBucketModal": {
     "title": "Delete bucket",
     "descriptionPrefix": "This will permanently delete the bucket",

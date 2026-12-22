@@ -376,6 +376,13 @@
     "roleAdmin": "Administrador",
     "submit": "Añadir miembro"
   },
+  "bucketNotEmpty": {
+    "message": "No se puede eliminar este bucket porque todavía contiene: {{found}}. Elimínalos primero; activa \"Mostrar versiones\" en el bucket para ver versiones y marcadores de borrado.",
+    "objects": "objetos",
+    "previousVersions": "versiones anteriores de objetos",
+    "deleteMarkers": "marcadores de borrado",
+    "multipartUploads": "subidas multiparte incompletas"
+  },
   "deleteBucketModal": {
     "title": "Eliminar bucket",
     "descriptionPrefix": "Esto eliminará permanentemente el bucket",
