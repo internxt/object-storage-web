@@ -48,7 +48,9 @@ export function useUsageData(entityId?: string | null) {
   const [fromDate, setFromDate] = useState(dayjs().subtract(30, 'days').format('YYYY-MM-DD'));
   const [toDate, setToDate] = useState(dayjs().format('YYYY-MM-DD'));
   const [records, setRecords] = useState<UsageRecord[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(Boolean(entityId));
+  const [error, setError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
 
@@ -73,6 +75,7 @@ export function useUsageData(entityId?: string | null) {
 
     (async () => {
       setIsLoading(true);
+      setError(null);
       try {
         const { data } = await subAccountAxios.get<WacmUsageItem[]>(`/sub-accounts/${entityId}/usages`, {
           params: { from: fromDate, to: toDate, page: 0, perPage: daysBetween(fromDate, toDate) },
@@ -86,8 +89,11 @@ export function useUsageData(entityId?: string | null) {
             objects: u.activeObjects,
           })),
         );
-      } catch {
-        if (!cancelled) setRecords([]);
+      } catch (err) {
+        if (!cancelled) {
+          setRecords([]);
+          setError(err);
+        }
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -96,7 +102,7 @@ export function useUsageData(entityId?: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [fromDate, toDate, entityId]);
+  }, [fromDate, toDate, entityId, attempt]);
 
   const sorted = useMemo(() => {
     return [...records].sort((a, b) => b.date.localeCompare(a.date));
@@ -122,6 +128,8 @@ export function useUsageData(entityId?: string | null) {
     handleFromChange,
     handleToChange,
     isLoading,
+    error,
+    retry: () => setAttempt((n) => n + 1),
     sorted,
     paged,
     totals,
