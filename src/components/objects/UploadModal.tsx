@@ -8,6 +8,9 @@ import Button from '../Button';
 import { s3Service, isAccessDeniedError } from '../../services/s3.service';
 import { useS3Client } from '../../hooks/useS3Client';
 import notificationsService from '../../services/notifications.service';
+import { runWithConcurrency } from '../../utils/runWithConcurrency';
+
+const UPLOAD_CONCURRENCY = 4;
 
 interface FileUploadState {
   file: File;
@@ -141,32 +144,36 @@ export const UploadModal = ({ isOpen, bucket, prefix, client: clientProp, onClos
     setIsUploading(true);
 
     let anyError = false;
-    for (let i = 0; i < files.length && !signal.aborted; i++) {
-      const { file, relativePath } = files[i];
-      const key = prefix + relativePath;
+    await runWithConcurrency(
+      files,
+      UPLOAD_CONCURRENCY,
+      async ({ file, relativePath }, i) => {
+        const key = prefix + relativePath;
 
-      setFiles((prev) => prev.map((f, idx) => (idx === i ? { ...f, status: 'uploading' } : f)));
+        setFiles((prev) => prev.map((f, idx) => (idx === i ? { ...f, status: 'uploading' } : f)));
 
-      try {
-        await s3Service.uploadObject(
-          client,
-          bucket,
-          key,
-          file,
-          (progress) => {
-            setFiles((prev) => prev.map((f, idx) => (idx === i ? { ...f, progress } : f)));
-          },
-          signal,
-        );
-        setFiles((prev) => prev.map((f, idx) => (idx === i ? { ...f, status: 'done', progress: 100 } : f)));
-      } catch (err) {
-        if (signal.aborted) break;
-        anyError = true;
-        const message = isAccessDeniedError(err) ? t('uploadModal.accessDenied') : (err as Error).message;
-        setFiles((prev) => prev.map((f, idx) => (idx === i ? { ...f, status: 'error', error: message } : f)));
-        notificationsService.error({ text: message });
-      }
-    }
+        try {
+          await s3Service.uploadObject(
+            client,
+            bucket,
+            key,
+            file,
+            (progress) => {
+              setFiles((prev) => prev.map((f, idx) => (idx === i ? { ...f, progress } : f)));
+            },
+            signal,
+          );
+          setFiles((prev) => prev.map((f, idx) => (idx === i ? { ...f, status: 'done', progress: 100 } : f)));
+        } catch (err) {
+          if (signal.aborted) return;
+          anyError = true;
+          const message = isAccessDeniedError(err) ? t('uploadModal.accessDenied') : (err as Error).message;
+          setFiles((prev) => prev.map((f, idx) => (idx === i ? { ...f, status: 'error', error: message } : f)));
+          notificationsService.error({ text: message });
+        }
+      },
+      signal,
+    );
 
     abortRef.current = null;
     setIsUploading(false);
