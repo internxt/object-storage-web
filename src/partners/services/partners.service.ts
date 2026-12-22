@@ -263,6 +263,7 @@ export interface PartnerApiKey {
   id: string;
   name: string;
   keyPrefix: string;
+  status: 'ACTIVE' | 'DEACTIVATED';
   expiresAt: string | null;
   lastUsedAt: string | null;
   createdAt: string;
@@ -284,6 +285,11 @@ async function createApiKey(dto: { name: string; expiresAt?: string }): Promise<
 
 async function revokeApiKey(id: string): Promise<void> {
   await partnersAxios.delete(`/api-keys/${id}`);
+}
+
+async function reactivateApiKey(id: string): Promise<PartnerApiKey> {
+  const response = await partnersAxios.post(`/api-keys/${id}/reactivate`);
+  return response.data;
 }
 
 export const partnersService = {
@@ -315,4 +321,5 @@ export const partnersService = {
   listApiKeys,
   createApiKey,
   revokeApiKey,
+  reactivateApiKey,
 };

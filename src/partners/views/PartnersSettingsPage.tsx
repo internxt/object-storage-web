@@ -13,6 +13,7 @@ import { MemberEmailField, MemberPasswordField } from '../../components/MemberCr
 import { memberEmailError, memberPasswordError } from '../../components/memberValidation';
 import { PASSWORD_MIN_LENGTH } from '../../components/auth/passwordPolicy';
 import Dialog from '../../components/Dialog';
+import { StatusBadge } from '../../components/StatusBadge';
 import { T, text, form, shadow } from '../../sub-account/tokens';
 import { usePartners } from '../context/usePartners';
 import { TwoFactorSetupForm } from '../components/TwoFactorSetupForm';
@@ -1072,6 +1073,7 @@ const ApiKeysTab = () => {
 
   const [revokeTarget, setRevokeTarget] = useState<PartnerApiKey | null>(null);
   const [revokeLoading, setRevokeLoading] = useState(false);
+  const [reactivatingId, setReactivatingId] = useState<string | null>(null);
 
   const fetch = async () => {
     setLoading(true);
@@ -1127,7 +1129,20 @@ const ApiKeysTab = () => {
     }
   };
 
-  const isAtLimit = apiKeys.length >= MAX_ACTIVE_API_KEYS;
+  const handleReactivate = async (apiKey: PartnerApiKey) => {
+    setReactivatingId(apiKey.id);
+    try {
+      await partnersService.reactivateApiKey(apiKey.id);
+      notificationsService.success({ text: 'API key reactivated' });
+      fetch();
+    } catch (e) {
+      notificationsService.error({ text: apiErrorMessage(e, 'Failed to reactivate the API key') });
+    } finally {
+      setReactivatingId(null);
+    }
+  };
+
+  const isAtLimit = apiKeys.filter((apiKey) => apiKey.status === 'ACTIVE').length >= MAX_ACTIVE_API_KEYS;
 
   return (
     <SectionCard
@@ -1152,6 +1167,7 @@ const ApiKeysTab = () => {
             <tr style={{ borderTop: `1px solid ${T.gray20}`, borderBottom: `1px solid ${T.gray20}` }}>
               <th style={apiKeyHeaderCell}>Name</th>
               <th style={apiKeyHeaderCell}>Key</th>
+              <th style={apiKeyHeaderCell}>Status</th>
               <th style={apiKeyHeaderCell}>Created</th>
               <th style={apiKeyHeaderCell}>Expires</th>
               <th style={apiKeyHeaderCell}>Last used</th>
@@ -1163,13 +1179,29 @@ const ApiKeysTab = () => {
               <tr key={apiKey.id} style={{ borderBottom: `1px solid ${T.gray15}` }}>
                 <td style={{ ...apiKeyCell, fontWeight: 500, color: T.gray100 }}>{apiKey.name}</td>
                 <td style={{ ...apiKeyCell, fontFamily: 'monospace' }}>{apiKey.keyPrefix}…</td>
+                <td style={apiKeyCell}>
+                  <StatusBadge status={apiKey.status} />
+                </td>
                 <td style={apiKeyCell}>{formatApiKeyDate(apiKey.createdAt, '—')}</td>
                 <td style={apiKeyCell}>{formatApiKeyDate(apiKey.expiresAt, 'Never')}</td>
                 <td style={apiKeyCell}>{formatApiKeyDate(apiKey.lastUsedAt, 'Never')}</td>
                 <td style={{ ...apiKeyCell, textAlign: 'right' }}>
-                  <Button variant="secondary" type="button" onClick={() => setRevokeTarget(apiKey)}>
-                    Revoke
-                  </Button>
+                  <div style={{ display: 'inline-flex', gap: 8 }}>
+                    {apiKey.status === 'DEACTIVATED' && (
+                      <Button
+                        variant="secondary"
+                        type="button"
+                        onClick={() => handleReactivate(apiKey)}
+                        disabled={isAtLimit || reactivatingId !== null}
+                        loading={reactivatingId === apiKey.id}
+                      >
+                        Reactivate
+                      </Button>
+                    )}
+                    <Button variant="secondary" type="button" onClick={() => setRevokeTarget(apiKey)}>
+                      Revoke
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}

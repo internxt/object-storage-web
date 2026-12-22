@@ -4,6 +4,7 @@ export const STATUSES: Record<string, { tone: StatusTone; label: string }> = {
   ACTIVE: { tone: 'green', label: 'Active' },
   PAID_ACCOUNT: { tone: 'green', label: 'Paid' },
   SUSPENDED: { tone: 'gray', label: 'Suspended' },
+  DEACTIVATED: { tone: 'gray', label: 'Deactivated' },
   PENDING_DELETION: { tone: 'amber', label: 'Pending deletion' },
   DELETED: { tone: 'red', label: 'Deleted' },
 };
