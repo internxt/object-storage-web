@@ -12,6 +12,7 @@ import { ManagementSubAccountDetailPage } from './management/views/ManagementSub
 import { PartnersPage } from './management/views/PartnersPage';
 import { PartnerDetailPage } from './management/views/PartnerDetailPage';
 import { WholesalersPage } from './management/views/WholesalersPage';
+import { WholesalerDetailPage } from './management/views/WholesalerDetailPage';
 import { ManagementSettingsPage } from './management/views/ManagementSettingsPage';
 import { ManagementAuthRoute } from './management/components/ManagementAuthRoute';
 import { PartnersProvider } from './partners/context/partnersContext';
@@ -78,6 +79,7 @@ export function App() {
                       <Route path="/management/partners" element={<PartnersPage />} />
                       <Route path="/management/partners/:id" element={<PartnerDetailPage />} />
                       <Route path="/management/wholesalers" element={<WholesalersPage />} />
+                      <Route path="/management/wholesalers/:id" element={<WholesalerDetailPage />} />
                       <Route path="/management/settings" element={<ManagementSettingsPage />} />
                     </Route>
                     <Route path="/management" element={<Navigate to="/management/accounts" />} />

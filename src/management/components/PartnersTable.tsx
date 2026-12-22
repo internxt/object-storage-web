@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Partner } from '../services/partners.service';
 import { ArrowUp, ArrowDown, ArrowSquareOut } from '@phosphor-icons/react';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -46,6 +46,7 @@ const COL_HEADERS = [
 
 export const PartnersTable = ({ partners, isLoading, sortOrder, onSortActiveStorage }: Props) => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   return (
     <div style={{ overflowX: 'auto', position: 'relative' }}>
@@ -148,7 +149,7 @@ export const PartnersTable = ({ partners, isLoading, sortOrder, onSortActiveStor
                 >
                   <td
                     style={cellStyle}
-                    onClick={() => navigate(`/management/partners/${p.id}`, { state: { partner: p } })}
+                    onClick={() => navigate(`/management/partners/${p.id}`, { state: { partner: p, backTo: pathname } })}
                   >
                     <span style={{ ...linkStyle, fontFamily: 'monospace', fontSize: 13, letterSpacing: '-0.01em' }}>
                       {p.storageProviderId.slice(0, 8)}…{p.storageProviderId.slice(-4)}

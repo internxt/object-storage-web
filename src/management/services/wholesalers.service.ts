@@ -13,6 +13,8 @@ export interface Wholesaler {
   createdAt: string;
 }
 
+export type WholesalerSummary = Pick<Wholesaler, 'id' | 'name' | 'email'>;
+
 export interface WholesalersResponse {
   wholesalers: Wholesaler[];
   total: number;
@@ -63,6 +65,11 @@ function mapWholesaler(raw: RawWholesaler): Wholesaler {
   };
 }
 
+async function getWholesaler(id: string): Promise<WholesalerSummary> {
+  const response = await managementAxios.get<WholesalerSummary>(`${API}/wholesalers/${id}`);
+  return response.data;
+}
+
 async function deleteWholesaler(id: string, confirmation: DeleteConfirmation): Promise<void> {
   await managementAxios.delete(`${API}/wholesalers/${id}`, deleteConfirmationRequestConfig(confirmation));
 }
@@ -70,5 +77,6 @@ async function deleteWholesaler(id: string, confirmation: DeleteConfirmation): P
 export const wholesalersService = {
   createWholesaler,
   getWholesalers,
+  getWholesaler,
   deleteWholesaler,
 };
