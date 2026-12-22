@@ -236,7 +236,7 @@ export const PartnerDetailPage = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
-        <button onClick={() => navigate('/management/partners')} style={buttonStyle}>
+        <button onClick={() => navigate(location.state?.backTo ?? '/management/partners')} style={buttonStyle}>
           <ArrowLeft size={14} />
           Back
         </button>

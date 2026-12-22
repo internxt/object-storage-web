@@ -56,6 +56,7 @@ async function getPartners(params: {
   sortOrder?: 'asc' | 'desc';
   includeDeleted?: boolean;
   search?: string;
+  wholesalerId?: string;
 }): Promise<PartnersResponse> {
   const response = await managementAxios.get(`${API}/partners`, { params });
   const data = response.data;

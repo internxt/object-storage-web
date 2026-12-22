@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { ArrowSquareOut } from '@phosphor-icons/react';
 import { Wholesaler } from '../services/wholesalers.service';
 import { T } from '../../sub-account/tokens';
@@ -119,7 +120,9 @@ export const WholesalersTable = ({ wholesalers, isLoading, onDelete, onDeleted }
                     borderBottom: idx < wholesalers.length - 1 ? `1px solid ${T.gray15}` : 'none',
                   }}
                 >
-                  <span style={{ fontSize: 14, color: T.gray80 }}>{w.name}</span>
+                  <Link to={`/management/wholesalers/${w.id}`} style={linkStyle}>
+                    {w.name}
+                  </Link>
                 </td>
                 <td
                   style={{
