@@ -1318,7 +1318,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'usage', label: 'Usage' },
   { key: 'members', label: 'Members' },
   { key: 'branding', label: 'Branding' },
-  ...(import.meta.env.VITE_ENABLE_PARTNER_API_KEYS === 'true' ? [{ key: 'api-keys' as const, label: 'API Keys' }] : []),
+  { key: 'api-keys', label: 'API Keys' },
 ];
 
 export const PartnersSettingsPage = () => {
