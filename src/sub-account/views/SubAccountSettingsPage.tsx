@@ -12,9 +12,12 @@ import {
   CaretDownIcon,
   PencilSimpleIcon,
   PlusIcon,
+  KeyIcon,
+  ArrowCounterClockwiseIcon,
 } from '@phosphor-icons/react';
 import subAccountAxios from '../core/sub-account-axios';
-import { subAccountS3CredentialsService, S3Credentials } from '../services/sub-account-s3-credentials.service';
+import { MemberAccessKey } from '../services/sub-account-s3-credentials.service';
+import { useMemberAccessKeys } from '../hooks/useMemberAccessKeys';
 import { subAccountAuthService } from '../services/sub-account-auth.service';
 import { useSubAccount } from '../context/useSubAccount';
 import notificationsService from '../../services/notifications.service';
@@ -421,35 +424,26 @@ const MembersTab = ({
 
 const AccessKeysTab = ({ entityId, memberId }: { entityId: string; memberId: string }) => {
   const { t } = useTranslation('subaccount');
-  const [credentials, setCredentials] = useState<S3Credentials | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [revealed, setRevealed] = useState(false);
+  const { accessKeys, isLoading, isRegenerating, isDeleting, canGenerate, generate, regenerate, remove } =
+    useMemberAccessKeys(entityId, memberId);
+  const [revealedKeyIds, setRevealedKeyIds] = useState<string[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [isRegenerating, setIsRegenerating] = useState(false);
+  const [keyToDelete, setKeyToDelete] = useState<MemberAccessKey | null>(null);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsLoading(true);
-    subAccountS3CredentialsService
-      .getCredentials(entityId, memberId)
-      .then(setCredentials)
-      .catch(() => notificationsService.error({ text: t('settings.accessKeys.loadFailed') }))
-      .finally(() => setIsLoading(false));
-  }, [entityId, memberId, t]);
+  const toggleRevealed = (accessKeyId: string) =>
+    setRevealedKeyIds((ids) =>
+      ids.includes(accessKeyId) ? ids.filter((id) => id !== accessKeyId) : [...ids, accessKeyId],
+    );
 
   const onRegenerate = async () => {
-    setIsRegenerating(true);
-    try {
-      const newCreds = await subAccountS3CredentialsService.regenerateCredentials(entityId, memberId);
-      setCredentials(newCreds);
-      setRevealed(false);
-      setConfirmOpen(false);
-      notificationsService.success({ text: t('settings.accessKeys.regenerated') });
-    } catch {
-      notificationsService.error({ text: t('settings.accessKeys.regenerateFailed') });
-    } finally {
-      setIsRegenerating(false);
-    }
+    if (!(await regenerate())) return;
+    setRevealedKeyIds([]);
+    setConfirmOpen(false);
+  };
+
+  const onDelete = async () => {
+    if (!keyToDelete) return;
+    if (await remove(keyToDelete.accessKeyId)) setKeyToDelete(null);
   };
 
   return (
@@ -463,7 +457,7 @@ const AccessKeysTab = ({ entityId, memberId }: { entityId: string; memberId: str
           <InfoIcon size={15} className="text-gray-50" />
         </div>
         <Dropdown
-          width="w-52"
+          width="w-60"
           button={
             <div className="inline-flex items-center gap-2 h-8 px-3 bg-surface border border-gray-100/10 text-gray-80 rounded-lg text-sm font-medium hover:bg-gray-1 cursor-pointer select-none whitespace-nowrap transition-colors">
               <GearIcon size={14} />
@@ -471,14 +465,36 @@ const AccessKeysTab = ({ entityId, memberId }: { entityId: string; memberId: str
               <CaretDownIcon size={12} />
             </div>
           }
-          items={[{ label: t('settings.accessKeys.regenerate'), onClick: () => setConfirmOpen(true) }]}
+          items={[
+            {
+              label: t('settings.accessKeys.generate'),
+              onClick: generate,
+              disabled: !canGenerate,
+              render: () => (
+                <span className="flex items-center gap-3 text-sm">
+                  <KeyIcon size={16} />
+                  {t('settings.accessKeys.generate')}
+                </span>
+              ),
+            },
+            {
+              label: t('settings.accessKeys.regenerate'),
+              onClick: () => setConfirmOpen(true),
+              render: () => (
+                <span className="flex items-center gap-3 text-sm text-red">
+                  <ArrowCounterClockwiseIcon size={16} />
+                  {t('settings.accessKeys.regenerate')}
+                </span>
+              ),
+            },
+          ]}
         />
       </div>
 
       <div className="mt-4">
-        {isLoading ? (
+        {isLoading && accessKeys.length === 0 ? (
           <p className="text-sm text-gray-50 pt-5">{t('settings.accessKeys.loading')}</p>
-        ) : !credentials ? (
+        ) : accessKeys.length === 0 ? (
           <p className="text-sm text-gray-50 pt-5">{t('settings.accessKeys.empty')}</p>
         ) : (
           <table className="w-full">
@@ -497,54 +513,74 @@ const AccessKeysTab = ({ entityId, memberId }: { entityId: string; memberId: str
               </tr>
             </thead>
             <tbody>
-              <tr className="border-b border-gray-10/60">
-                <td className="py-3.5 text-sm font-medium text-gray-100">{t('settings.accessKeys.rootAccessKey')}</td>
-                <td className="py-3.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm text-gray-80">
-                      {revealed ? credentials.accessKeyId : credentials.accessKeyId.slice(0, 8) + '••••••••••••'}
-                    </span>
-                    <button
-                      onClick={() => setRevealed((v) => !v)}
-                      className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-60 hover:text-gray-80 transition-colors"
-                    >
-                      {revealed ? <EyeSlashIcon size={15} /> : <EyeIcon size={15} />}
-                    </button>
-                  </div>
-                </td>
-                <td className="py-3.5 text-sm text-gray-50">
-                  {formatDate(credentials.createdAt ? new Date(credentials.createdAt) : undefined)}
-                </td>
-                <td className="py-3.5">
-                  <div className="flex items-center gap-2 justify-end">
-                    <Pill type="primary" />
-                    <Dropdown
-                      width="w-44"
-                      button={
-                        <button className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-80 hover:text-gray-100 transition-colors">
-                          <DotsThreeVerticalIcon size={17} />
+              {accessKeys.map((accessKey) => {
+                const revealed = revealedKeyIds.includes(accessKey.accessKeyId);
+                return (
+                  <tr key={accessKey.accessKeyId} className="border-b border-gray-10/60">
+                    <td className="py-3.5 text-sm font-medium text-gray-100">
+                      {accessKey.primary
+                        ? t('settings.accessKeys.rootAccessKey')
+                        : t('settings.accessKeys.secondaryAccessKey')}
+                    </td>
+                    <td className="py-3.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-sm text-gray-80">
+                          {revealed ? accessKey.accessKeyId : accessKey.accessKeyId.slice(0, 8) + '••••••••••••'}
+                        </span>
+                        <button
+                          onClick={() => toggleRevealed(accessKey.accessKeyId)}
+                          className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-60 hover:text-gray-80 transition-colors"
+                        >
+                          {revealed ? <EyeSlashIcon size={15} /> : <EyeIcon size={15} />}
                         </button>
-                      }
-                      items={[
-                        {
-                          label: t('settings.accessKeys.copyAccessKey'),
-                          onClick: async () => {
-                            await copyToClipboard(credentials.accessKeyId);
-                            notificationsService.success({ text: t('settings.accessKeys.accessKeyCopied') });
-                          },
-                        },
-                        {
-                          label: t('settings.accessKeys.copySecretKey'),
-                          onClick: async () => {
-                            await copyToClipboard(credentials.secretAccessKey);
-                            notificationsService.success({ text: t('settings.accessKeys.secretKeyCopied') });
-                          },
-                        },
-                      ]}
-                    />
-                  </div>
-                </td>
-              </tr>
+                      </div>
+                    </td>
+                    <td className="py-3.5 text-sm text-gray-50">
+                      {formatDate(accessKey.createdAt ? new Date(accessKey.createdAt) : undefined)}
+                    </td>
+                    <td className="py-3.5">
+                      <div className="flex items-center gap-2 justify-end">
+                        {accessKey.primary && <Pill type="primary" />}
+                        <Dropdown
+                          width="w-44"
+                          button={
+                            <button className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-80 hover:text-gray-100 transition-colors">
+                              <DotsThreeVerticalIcon size={17} />
+                            </button>
+                          }
+                          items={[
+                            {
+                              label: t('settings.accessKeys.copyAccessKey'),
+                              onClick: async () => {
+                                await copyToClipboard(accessKey.accessKeyId);
+                                notificationsService.success({ text: t('settings.accessKeys.accessKeyCopied') });
+                              },
+                            },
+                            {
+                              label: t('settings.accessKeys.copySecretKey'),
+                              onClick: async () => {
+                                await copyToClipboard(accessKey.secretAccessKey);
+                                notificationsService.success({ text: t('settings.accessKeys.secretKeyCopied') });
+                              },
+                            },
+                            ...(accessKey.primary
+                              ? []
+                              : [
+                                  {
+                                    label: t('settings.accessKeys.deleteKey'),
+                                    onClick: () => setKeyToDelete(accessKey),
+                                    render: () => (
+                                      <span className="text-red">{t('settings.accessKeys.deleteKey')}</span>
+                                    ),
+                                  },
+                                ]),
+                          ]}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}
@@ -560,6 +596,18 @@ const AccessKeysTab = ({ entityId, memberId }: { entityId: string; memberId: str
         primaryActionColor="danger"
         title={t('settings.accessKeys.regenerateConfirmTitle')}
         subtitle={t('settings.accessKeys.regenerateConfirmSubtitle')}
+      />
+      <Dialog
+        isOpen={!!keyToDelete}
+        onClose={() => setKeyToDelete(null)}
+        onPrimaryAction={onDelete}
+        onSecondaryAction={() => setKeyToDelete(null)}
+        isLoading={isDeleting}
+        primaryAction={t('settings.accessKeys.deleteKey')}
+        secondaryAction={t('actions.cancel')}
+        primaryActionColor="danger"
+        title={t('settings.accessKeys.deleteConfirmTitle')}
+        subtitle={t('settings.accessKeys.deleteConfirmSubtitle')}
       />
     </div>
   );
