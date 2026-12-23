@@ -6,8 +6,13 @@ import { markReauthCancelled, requestReauth } from './management-reauth';
 
 type RetriableConfig = InternalAxiosRequestConfig & { _reauthRetried?: boolean };
 
+const isAccessSessionExpired = async (): Promise<boolean> => {
+  const probe = await fetch('/', { redirect: 'manual' });
+  return probe.type === 'opaqueredirect';
+};
+
 const managementAxios = axios.create({
-  baseURL: import.meta.env.VITE_OBJECT_STORAGE_API_URL,
+  baseURL: '/api',
 });
 
 managementAxios.interceptors.request.use((config) => {
@@ -21,6 +26,10 @@ managementAxios.interceptors.request.use((config) => {
 managementAxios.interceptors.response.use(
   (response) => response,
   async (error) => {
+    if (!error.response && (await isAccessSessionExpired())) {
+      window.location.reload();
+    }
+
     if (error.response?.status === 401 && !window.location.pathname.endsWith('/login')) {
       managementAuthService.logOut();
       notificationsService.error({ text: 'Session expired. Please log in again.' });

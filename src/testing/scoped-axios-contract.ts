@@ -18,6 +18,7 @@ export function describeScopedAxiosContract(
   getInstance: () => AxiosInstance,
   authService: ScopedAuthService,
   loginPath: string,
+  baseURL: string = import.meta.env.VITE_OBJECT_STORAGE_API_URL,
 ) {
   const realLocation = window.location;
 
@@ -26,8 +27,8 @@ export function describeScopedAxiosContract(
     vi.restoreAllMocks();
   });
 
-  test('when the instance is created, then its baseURL is the configured object-storage API URL', () => {
-    expect(getInstance().defaults.baseURL).toBe(import.meta.env.VITE_OBJECT_STORAGE_API_URL);
+  test('when the instance is created, then its baseURL points at its API', () => {
+    expect(getInstance().defaults.baseURL).toBe(baseURL);
   });
 
   test('when the auth service has a token, then the request carries a Bearer Authorization header', async () => {
