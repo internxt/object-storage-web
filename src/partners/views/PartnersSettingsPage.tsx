@@ -1061,6 +1061,8 @@ const apiKeyCell: React.CSSProperties = { padding: '14px 0', fontSize: 14, color
 
 const formatApiKeyDate = (date: string | null, empty: string) => (date ? dayjs(date).format('D MMM YYYY') : empty);
 
+const isApiKeyExpired = ({ expiresAt }: PartnerApiKey) => !!expiresAt && !dayjs(expiresAt).isAfter(dayjs());
+
 const ApiKeysTab = () => {
   const [apiKeys, setApiKeys] = useState<PartnerApiKey[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1142,7 +1144,9 @@ const ApiKeysTab = () => {
     }
   };
 
-  const isAtLimit = apiKeys.filter((apiKey) => apiKey.status === 'ACTIVE').length >= MAX_ACTIVE_API_KEYS;
+  const keysTowardLimit = apiKeys.filter((apiKey) => apiKey.status === 'ACTIVE');
+  const isAtLimit = keysTowardLimit.length >= MAX_ACTIVE_API_KEYS;
+  const hasExpiredKeyTowardLimit = keysTowardLimit.some(isApiKeyExpired);
 
   return (
     <SectionCard
@@ -1180,14 +1184,14 @@ const ApiKeysTab = () => {
                 <td style={{ ...apiKeyCell, fontWeight: 500, color: T.gray100 }}>{apiKey.name}</td>
                 <td style={{ ...apiKeyCell, fontFamily: 'monospace' }}>{apiKey.keyPrefix}…</td>
                 <td style={apiKeyCell}>
-                  <StatusBadge status={apiKey.status} />
+                  <StatusBadge status={isApiKeyExpired(apiKey) ? 'EXPIRED' : apiKey.status} />
                 </td>
                 <td style={apiKeyCell}>{formatApiKeyDate(apiKey.createdAt, '—')}</td>
                 <td style={apiKeyCell}>{formatApiKeyDate(apiKey.expiresAt, 'Never')}</td>
                 <td style={apiKeyCell}>{formatApiKeyDate(apiKey.lastUsedAt, 'Never')}</td>
                 <td style={{ ...apiKeyCell, textAlign: 'right' }}>
                   <div style={{ display: 'inline-flex', gap: 8 }}>
-                    {apiKey.status === 'DEACTIVATED' && (
+                    {apiKey.status === 'DEACTIVATED' && !isApiKeyExpired(apiKey) && (
                       <Button
                         variant="secondary"
                         type="button"
@@ -1211,7 +1215,9 @@ const ApiKeysTab = () => {
 
       {isAtLimit && (
         <p style={{ fontSize: 13, color: T.gray50, margin: '12px 0 0' }}>
-          You have {MAX_ACTIVE_API_KEYS} active keys. Revoke one to create a new one.
+          {hasExpiredKeyTowardLimit
+            ? `Expired keys count toward the limit of ${MAX_ACTIVE_API_KEYS}. Revoke one to create a new one.`
+            : `You have ${MAX_ACTIVE_API_KEYS} active keys. Revoke one to create a new one.`}
         </p>
       )}
 
