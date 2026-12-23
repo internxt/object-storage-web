@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import managementAxios from '../management/core/management-axios';
 import partnersAxios from '../partners/core/partners-axios';
 import wholesalersAxios from '../wholesalers/core/wholesalers-axios';
@@ -7,7 +7,7 @@ import { partnersAuthService } from '../partners/services/partners-auth.service'
 import { wholesalersAuthService } from '../wholesalers/services/wholesalers-auth.service';
 import { mockAdapter } from '../testing/mock-axios-adapter';
 import { stubLocation } from '../testing/stub-location';
-import { CaptchaUnavailableError, captchaService } from './captcha.service';
+import { CAPTCHA_SLOT_ID, CaptchaUnavailableError, captchaService } from './captcha.service';
 
 describe('console logins', () => {
   stubLocation('/login');
@@ -42,5 +42,52 @@ describe('captchaService.withCaptcha', () => {
         throw failure;
       }),
     ).rejects.toBe(failure);
+  });
+});
+
+describe('captchaService.getHeaders', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  });
+
+  const renderWidget = async () => {
+    vi.resetModules();
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key');
+    let parent: HTMLElement | null = null;
+    let onToken: (token: string) => void = () => {};
+    vi.stubGlobal('turnstile', {
+      render: (container: HTMLElement, options: { callback: (token: string) => void }) => {
+        parent = container.parentElement;
+        onToken = options.callback;
+        return 'widget-id';
+      },
+      execute: () => onToken('token'),
+      remove: () => {},
+    });
+    const { captchaService: freshCaptchaService } = await import('./captcha.service');
+
+    const headers = await freshCaptchaService.getHeaders('Login');
+
+    return { headers, parent };
+  };
+
+  test('when the page has a captcha slot, then the widget is rendered inside it', async () => {
+    const slot = document.createElement('div');
+    slot.id = CAPTCHA_SLOT_ID;
+    document.body.appendChild(slot);
+
+    const { headers, parent } = await renderWidget();
+
+    expect(parent).toBe(slot);
+    expect(headers).toEqual({ 'x-internxt-captcha': 'token' });
+    expect(slot.childElementCount).toBe(0);
+  });
+
+  test('when the page has no captcha slot, then the widget is rendered in a page overlay', async () => {
+    const { parent } = await renderWidget();
+
+    expect(parent).toBe(document.body);
   });
 });
