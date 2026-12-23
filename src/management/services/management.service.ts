@@ -43,8 +43,8 @@ export interface CreateSubAccountDto {
 
 export interface UsagesSummary {
   usedBillableStorageTb: number;
-  totalReservedCapacityTB: number;
-  remainingCapacityTB: number;
+  totalReservedCapacityTB: number | null;
+  remainingCapacityTB: number | null;
   momGrowthPercent: number | null;
 }
 
@@ -115,7 +115,9 @@ async function deleteSubAccount(id: string, confirmation: DeleteConfirmation): P
   await managementAxios.delete(`${API}/sub-accounts/${id}`, deleteConfirmationRequestConfig(confirmation));
 }
 
-export type ManagementRole = 'owner' | 'staff';
+export type ManagementRole = 'owner' | 'staff' | 'sales';
+
+export type AssignableManagementRole = Exclude<ManagementRole, 'owner'>;
 
 export interface ManagementMe {
   id: string;

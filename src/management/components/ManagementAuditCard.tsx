@@ -8,6 +8,7 @@ import { formatDateTime } from '../../utils/formatDate';
 import {
   ManagementAuditEntityType,
   ManagementAuditEvent,
+  ManagementAuditSnapshot,
   managementAuditService,
 } from '../services/management-audit.service';
 
@@ -17,13 +18,14 @@ const ENTITY_LABELS: Record<ManagementAuditEntityType, string> = {
   sub_account: 'sub-account',
   partner: 'partner',
   wholesaler: 'wholesaler',
-  management_member: 'member',
+  management: 'member',
 };
 
 const ROLE_LABELS: Record<string, string> = {
   owner: 'Owner',
   superadmin: 'Superadmin',
   staff: 'Staff',
+  sales: 'Sales',
 };
 
 const roleLabel = (role?: string) => (role ? (ROLE_LABELS[role] ?? role) : '—');
@@ -45,9 +47,26 @@ const describeAction = ({ action, entityType }: ManagementAuditEvent): string =>
   }
 };
 
-const describeDetails = ({ action, entitySnapshot }: ManagementAuditEvent): string | null => {
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+const describeTransfer = (accounts: ManagementAuditSnapshot['transferredAccounts']): string | null => {
+  if (!accounts) return null;
+  const transferred = [
+    { count: accounts.wholesalers, noun: 'wholesaler' },
+    { count: accounts.partners, noun: 'partner' },
+    { count: accounts.subAccounts, noun: 'sub-account' },
+  ]
+    .filter(({ count }) => count > 0)
+    .map(({ count, noun }) => plural(count, noun));
+  if (transferred.length === 0) return null;
+  return `${new Intl.ListFormat('en-GB').format(transferred)} transferred to the owner`;
+};
+
+const describeDetails = ({ action, entitySnapshot, status }: ManagementAuditEvent): string | null => {
   if (action === 'update_role') return `${roleLabel(entitySnapshot.role)} → ${roleLabel(entitySnapshot.newRole)}`;
-  if (action === 'create' && entitySnapshot.newRole) return `As ${roleLabel(entitySnapshot.newRole)}`;
+  const createdRole = entitySnapshot.newRole ?? entitySnapshot.role;
+  if (action === 'create' && createdRole) return `As ${roleLabel(createdRole)}`;
+  if (action === 'delete' && status === 'completed') return describeTransfer(entitySnapshot.transferredAccounts);
   return null;
 };
 

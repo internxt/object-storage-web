@@ -10,23 +10,27 @@ import notificationsService from '../../services/notifications.service';
 import { apiErrorMessage } from '../../utils/apiError';
 import { isReauthCancelled } from '../core/management-reauth';
 import { SectionCard } from '../../sub-account/components/SettingsAtoms';
-import { T, text, shadow } from '../../sub-account/tokens';
+import { T, form, text, shadow } from '../../sub-account/tokens';
 import { ConfirmActionModal } from './ConfirmActionModal';
 import { useManagement } from '../context/useManagement';
-import { ManagementRole } from '../services/management.service';
+import { AssignableManagementRole, ManagementRole } from '../services/management.service';
 import { ManagementMember, managementMembersService } from '../services/management-members.service';
 
 const ROLE_LABELS: Record<ManagementRole, string> = {
   owner: 'Owner',
   staff: 'Staff',
+  sales: 'Sales',
 };
+
+const ASSIGNABLE_ROLES: { value: AssignableManagementRole; hint: string }[] = [
+  { value: 'staff', hint: 'Can see every account.' },
+  { value: 'sales', hint: 'Can only see the accounts they create and the ones below them.' },
+];
 
 const PER_PAGE = 20;
 
 const formatDate = (value: string) =>
-  value
-    ? new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-    : '—';
+  value ? new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
 const headerCell = {
   textAlign: 'left' as const,
@@ -47,9 +51,13 @@ const Pill = ({ label, tone }: { label: string; tone: 'green' | 'blue' | 'gray' 
   return (
     <span
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 6,
-        padding: '4px 10px', borderRadius: 999,
-        fontSize: 12, fontWeight: 500,
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        padding: '4px 10px',
+        borderRadius: 999,
+        fontSize: 12,
+        fontWeight: 500,
         ...colors,
       }}
     >
@@ -124,7 +132,7 @@ const MemberActionsMenu = ({
       <button
         ref={btnRef}
         onClick={handleOpen}
-        title='Actions'
+        title="Actions"
         aria-label={`Actions for ${member.email}`}
         style={{
           padding: 6,
@@ -144,7 +152,7 @@ const MemberActionsMenu = ({
           e.currentTarget.style.background = 'transparent';
         }}
       >
-        <DotsThreeIcon size={18} weight='bold' />
+        <DotsThreeIcon size={18} weight="bold" />
       </button>
       {open &&
         createPortal(
@@ -180,9 +188,7 @@ const MemberActionsMenu = ({
   );
 };
 
-type PendingAction =
-  | { kind: 'tfa'; member: ManagementMember }
-  | { kind: 'delete'; member: ManagementMember };
+type PendingAction = { kind: 'tfa'; member: ManagementMember } | { kind: 'delete'; member: ManagementMember };
 
 const confirmCopy = (action: PendingAction) => {
   const { email } = action.member;
@@ -190,7 +196,7 @@ const confirmCopy = (action: PendingAction) => {
     case 'delete':
       return {
         title: 'Delete member?',
-        description: `${email} will lose access immediately. This cannot be undone.`,
+        description: `${email} will lose access immediately and the accounts they created will be assigned to you. This cannot be undone.`,
         confirmLabel: 'Delete',
       };
     case 'tfa':
@@ -213,6 +219,7 @@ export const ManagementMembersCard = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createEmail, setCreateEmail] = useState('');
   const [createPassword, setCreatePassword] = useState('');
+  const [createRole, setCreateRole] = useState<AssignableManagementRole>('staff');
   const [isCreating, setIsCreating] = useState(false);
 
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
@@ -233,12 +240,13 @@ export const ManagementMembersCard = () => {
     setIsCreateOpen(false);
     setCreateEmail('');
     setCreatePassword('');
+    setCreateRole('staff');
   };
 
   const handleCreate = async () => {
     setIsCreating(true);
     try {
-      await managementMembersService.createMember({ email: createEmail, password: createPassword });
+      await managementMembersService.createMember({ email: createEmail, password: createPassword, role: createRole });
       notificationsService.success({ text: 'Member created' });
       closeCreate();
       fetchMembers();
@@ -293,11 +301,11 @@ export const ManagementMembersCard = () => {
 
   return (
     <SectionCard
-      title='Member accounts'
+      title="Member accounts"
       action={
         <Button onClick={() => setIsCreateOpen(true)}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <PlusIcon size={14} weight='bold' />
+            <PlusIcon size={14} weight="bold" />
             Add member
           </span>
         </Button>
@@ -333,14 +341,14 @@ export const ManagementMembersCard = () => {
                     {isSelf && <span style={{ fontSize: 12, color: T.gray50, marginLeft: 8 }}>(you)</span>}
                   </td>
                   <td style={{ padding: '14px 0' }}>
-                    <Pill label={ROLE_LABELS[member.role]} tone={member.role === 'staff' ? 'gray' : 'blue'} />
+                    <Pill label={ROLE_LABELS[member.role]} tone={member.role === 'owner' ? 'blue' : 'gray'} />
                   </td>
                   <td style={{ padding: '14px 0', fontSize: 13, color: T.gray50, whiteSpace: 'nowrap' }}>
                     {formatDate(member.createdAt)}
                   </td>
                   <td style={{ padding: '14px 0' }}>
                     {member.twoFactorEnabled ? (
-                      <Pill label='Enabled' tone='green' />
+                      <Pill label="Enabled" tone="green" />
                     ) : (
                       <span style={{ fontSize: 13, color: T.gray50 }}>Off</span>
                     )}
@@ -398,7 +406,7 @@ export const ManagementMembersCard = () => {
 
           <div>
             <p style={{ ...text.label, marginBottom: 6 }}>Email</p>
-            <MemberEmailField value={createEmail} onChange={setCreateEmail} placeholder='name@internxt.com' />
+            <MemberEmailField value={createEmail} onChange={setCreateEmail} placeholder="name@internxt.com" />
           </div>
 
           <div>
@@ -410,11 +418,32 @@ export const ManagementMembersCard = () => {
             />
           </div>
 
+          <div>
+            <label htmlFor="member-role" style={{ ...text.label, display: 'block', marginBottom: 6 }}>
+              Role
+            </label>
+            <select
+              id="member-role"
+              value={createRole}
+              onChange={(e) => setCreateRole(e.target.value as AssignableManagementRole)}
+              style={form.select}
+            >
+              {ASSIGNABLE_ROLES.map(({ value }) => (
+                <option key={value} value={value}>
+                  {ROLE_LABELS[value]}
+                </option>
+              ))}
+            </select>
+            <p style={{ ...form.hint, marginTop: 6 }}>
+              {ASSIGNABLE_ROLES.find(({ value }) => value === createRole)?.hint}
+            </p>
+          </div>
+
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 4 }}>
-            <Button variant='secondary' type='button' onClick={closeCreate} disabled={isCreating}>
+            <Button variant="secondary" type="button" onClick={closeCreate} disabled={isCreating}>
               Cancel
             </Button>
-            <Button type='button' onClick={handleCreate} disabled={isCreating || !isCreateValid} loading={isCreating}>
+            <Button type="button" onClick={handleCreate} disabled={isCreating || !isCreateValid} loading={isCreating}>
               Create
             </Button>
           </div>
@@ -426,7 +455,7 @@ export const ManagementMembersCard = () => {
         title={pendingCopy?.title ?? ''}
         description={pendingCopy?.description}
         confirmLabel={pendingCopy?.confirmLabel ?? ''}
-        variant='danger'
+        variant="danger"
         onConfirm={handleConfirm}
         onCancel={() => setPendingAction(null)}
       />

@@ -5,6 +5,7 @@ import { StatsHeader } from '../components/StatsHeader';
 import { ManagementSubAccountsTable } from '../components/ManagementSubAccountsTable';
 import { SortOrder } from '../components/SubAccountsTable';
 import { CreateSubAccountModal } from '../components/CreateSubAccountModal';
+import { useManagement } from '../context/useManagement';
 import notificationsService from '../../services/notifications.service';
 import { T, card, shadow } from '../../sub-account/tokens';
 import { resolveConsoleUrl } from '../../utils/consoleUrl';
@@ -19,6 +20,7 @@ const STATUS_OPTIONS = [
 ] as const;
 
 export const AccountsPage = () => {
+  const { isSales } = useManagement();
   const [usagesData, setUsagesData] = useState<UsagesSummary | null>(null);
   const [topClient, setTopClient] = useState<SubAccount | null>(null);
   const [subAccounts, setSubAccounts] = useState<SubAccount[]>([]);
@@ -121,7 +123,7 @@ export const AccountsPage = () => {
 
   return (
     <div className="flex flex-col gap-5">
-      <StatsHeader data={usagesData} topClient={topClient} />
+      <StatsHeader data={usagesData} topClient={topClient} showGrowth={!isSales} />
 
       {/* Sub-Accounts */}
       <div style={{ ...card, borderRadius: 16, padding: 24 }}>

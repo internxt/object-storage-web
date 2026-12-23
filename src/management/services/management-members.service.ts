@@ -1,6 +1,6 @@
 import managementAxios from '../core/management-axios';
 import { managementAuthService } from './management-auth.service';
-import { ManagementRole } from './management.service';
+import { AssignableManagementRole, ManagementRole } from './management.service';
 
 const API = '/management';
 
@@ -15,6 +15,7 @@ export interface ManagementMember {
 export interface CreateManagementMemberDto {
   email: string;
   password: string;
+  role: AssignableManagementRole;
 }
 
 async function getMembers(): Promise<ManagementMember[]> {

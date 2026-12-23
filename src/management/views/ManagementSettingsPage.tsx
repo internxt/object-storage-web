@@ -8,7 +8,7 @@ import { useManagement } from '../context/useManagement';
 import { managementMembersService } from '../services/management-members.service';
 import { T } from '../../sub-account/tokens';
 
-const ROLE_LABELS = { owner: 'Owner', staff: 'Staff' } as const;
+const ROLE_LABELS = { owner: 'Owner', staff: 'Staff', sales: 'Sales' } as const;
 
 const ProfileTab = () => {
   const { me } = useManagement();
@@ -16,17 +16,17 @@ const ProfileTab = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {me && (
-        <SectionCard title='Account'>
+        <SectionCard title="Account">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-            <ReadField label='Email' value={me.email} />
-            <ReadField label='Role' value={ROLE_LABELS[me.role]} />
+            <ReadField label="Email" value={me.email} />
+            <ReadField label="Role" value={ROLE_LABELS[me.role]} />
           </div>
         </SectionCard>
       )}
 
       <TwoFactorCard />
 
-      <SectionCard title='Change password'>
+      <SectionCard title="Change password">
         <ChangePasswordForm onSubmit={managementMembersService.changeOwnPassword} />
       </SectionCard>
     </div>

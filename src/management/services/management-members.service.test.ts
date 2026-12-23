@@ -23,7 +23,7 @@ describe('managementMembersService', () => {
     expect(seenUrl).toBe('/management/members');
   });
 
-  test('when createMember is called, then it posts email and password', async () => {
+  test('when createMember is called, then it posts email, password and role', async () => {
     let seenConfig: { url?: string; method?: string; data?: string } | undefined;
     managementAxios.defaults.adapter = mockAdapter((config) => {
       seenConfig = config;
@@ -33,12 +33,13 @@ describe('managementMembersService', () => {
     const result = await managementMembersService.createMember({
       email: 'b@internxt.com',
       password: 'Secret123!',
+      role: 'sales',
     });
 
     expect(result).toEqual({ id: 'm2' });
     expect(seenConfig?.method).toBe('post');
     expect(seenConfig?.url).toBe('/management/members');
-    expect(parseBody(seenConfig?.data)).toEqual({ email: 'b@internxt.com', password: 'Secret123!' });
+    expect(parseBody(seenConfig?.data)).toEqual({ email: 'b@internxt.com', password: 'Secret123!', role: 'sales' });
   });
 
   test('when resetMemberTwoFactor is called, then it patches the member tfa route', async () => {

@@ -29,6 +29,7 @@ export interface ProvidersOptions {
 export const fakeManagement = (overrides: Partial<ManagementContextType> = {}): ManagementContextType => ({
   isAuthenticated: false,
   isOwner: false,
+  isSales: false,
   me: null,
   isMeLoading: false,
   twoFactorSetupRequired: false,

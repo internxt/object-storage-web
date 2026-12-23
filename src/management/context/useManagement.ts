@@ -4,6 +4,7 @@ import { ManagementMe } from '../services/management.service';
 export interface ManagementContextType {
   isAuthenticated: boolean;
   isOwner: boolean;
+  isSales: boolean;
   me: ManagementMe | null;
   isMeLoading: boolean;
   twoFactorSetupRequired: boolean;

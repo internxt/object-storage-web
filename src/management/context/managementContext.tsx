@@ -5,13 +5,12 @@ import { ManagementContext } from './useManagement';
 import { ReauthDialog } from '../components/ReauthDialog';
 
 export const ManagementProvider = ({ children }: { children: ReactNode }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    () => !!managementAuthService.getToken()
-  );
+  const [isAuthenticated, setIsAuthenticated] = useState(() => !!managementAuthService.getToken());
   const [me, setMe] = useState<ManagementMe | null>(null);
   const [isMeLoading, setIsMeLoading] = useState(isAuthenticated);
   const [twoFactorSetupRequired, setTwoFactorSetupRequired] = useState(false);
   const isOwner = isAuthenticated && me?.role === 'owner';
+  const isSales = isAuthenticated && me?.role === 'sales';
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -44,6 +43,7 @@ export const ManagementProvider = ({ children }: { children: ReactNode }) => {
     () => ({
       isAuthenticated,
       isOwner,
+      isSales,
       me,
       isMeLoading,
       twoFactorSetupRequired,
@@ -51,7 +51,7 @@ export const ManagementProvider = ({ children }: { children: ReactNode }) => {
       logIn,
       logOut,
     }),
-    [isAuthenticated, isOwner, me, isMeLoading, twoFactorSetupRequired]
+    [isAuthenticated, isOwner, isSales, me, isMeLoading, twoFactorSetupRequired],
   );
 
   return (
