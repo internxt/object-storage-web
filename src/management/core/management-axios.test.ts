@@ -9,7 +9,26 @@ import { stubLocation } from '../../testing/stub-location';
 const REAUTH_REQUIRED = { status: 403, data: { code: 'REAUTH_REQUIRED', message: 'Recent authentication required' } };
 
 describe('managementAxios', () => {
-  describeScopedAxiosContract(() => managementAxios, managementAuthService, '/management/login');
+  describeScopedAxiosContract(() => managementAxios, managementAuthService, '/management/login', '/api');
+
+  describe('when a request gets no response', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    test.each([
+      ['the Access session expired, then the page is reloaded', 'opaqueredirect', 1],
+      ['it is a network failure, then the page is kept', 'basic', 0],
+    ])('when %s', async (_case, type, reloads) => {
+      stubLocation('/management/settings');
+      const reload = vi.fn();
+      window.location.reload = reload;
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ type }));
+      managementAxios.defaults.adapter = () => Promise.reject(new Error('Network Error'));
+
+      await expect(managementAxios.get('/management/me')).rejects.toThrow('Network Error');
+
+      expect(reload).toHaveBeenCalledTimes(reloads);
+    });
+  });
 
   describe('when the API asks for recent authentication', () => {
     afterEach(() => {

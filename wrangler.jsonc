@@ -3,8 +3,13 @@
   "compatibility_date": "2026-04-14",
   "workers_dev": false,
   "preview_urls": true,
+  "main": "./worker/index.ts",
+  "vars": {
+    "API_UPSTREAM_URL": "https://gateway.internxt.com/object-storage",
+  },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
   },
 }
