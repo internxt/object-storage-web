@@ -5,7 +5,7 @@ import { Switch } from '../Switch';
 import Button from '../Button';
 import { RetentionMode } from '../../services/s3.service';
 
-type TimeScale = 'days' | 'years';
+export type TimeScale = 'days' | 'years';
 
 interface ObjectLockRetentionConfig {
   enabled: boolean;
@@ -23,7 +23,7 @@ interface ObjectLockingControlProps {
   onDisable: () => void;
 }
 
-const Option = ({
+export const RetentionModeOption = ({
   title,
   description,
   badge,
@@ -140,7 +140,7 @@ export const ObjectLockingControl = ({
         <>
           <p className="m-0 text-[13px] text-gray-60">{t('objectLockingControl.applyNoticeDescription')}</p>
 
-          <Option
+          <RetentionModeOption
             title={t('objectLockingControl.governanceModeTitle')}
             badge={
               retentionConfig.enabled && retentionConfig.mode === RetentionMode.GOVERNANCE
@@ -152,7 +152,7 @@ export const ObjectLockingControl = ({
             disabled={disabled}
             onSelect={() => setMode(RetentionMode.GOVERNANCE)}
           />
-          <Option
+          <RetentionModeOption
             title={t('objectLockingControl.complianceModeTitle')}
             badge={
               retentionConfig.enabled && retentionConfig.mode === RetentionMode.COMPLIANCE
