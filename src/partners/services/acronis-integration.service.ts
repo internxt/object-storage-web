@@ -12,8 +12,8 @@ async function getStatus(): Promise<AcronisIntegrationStatus> {
   return response.data;
 }
 
-async function generateApiKey(): Promise<{ apiKey: string }> {
-  const response = await partnersAxios.post<{ apiKey: string }>(API);
+async function generateApiKey(deactivateApiKeys = false): Promise<{ apiKey: string }> {
+  const response = await partnersAxios.post<{ apiKey: string }>(API, { deactivateApiKeys });
   return response.data;
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react';
 import { acronisIntegrationService, AcronisIntegrationStatus } from '../../services/acronis-integration.service';
 import notificationsService from '../../../services/notifications.service';
-import { apiErrorMessage } from '../../../utils/apiError';
+import { apiErrorCode, apiErrorMessage } from '../../../utils/apiError';
 import { copyToClipboard } from '../../../utils/copyToClipboard';
 import Modal from '../../../components/Modal';
 import Button from '../../../components/Button';
@@ -21,6 +21,7 @@ export const IntegrationsTab = () => {
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [regenerateOpen, setRegenerateOpen] = useState(false);
+  const [deactivateKeysOpen, setDeactivateKeysOpen] = useState(false);
 
   const fetchStatus = async () => {
     setLoading(true);
@@ -38,14 +39,20 @@ export const IntegrationsTab = () => {
     fetchStatus();
   }, []);
 
-  const handleGenerate = async () => {
+  const handleGenerate = async (deactivateApiKeys = false) => {
     setGenerating(true);
     try {
-      const { apiKey } = await acronisIntegrationService.generateApiKey();
+      const { apiKey } = await acronisIntegrationService.generateApiKey(deactivateApiKeys);
       setGeneratedKey(apiKey);
       setRegenerateOpen(false);
+      setDeactivateKeysOpen(false);
       fetchStatus();
     } catch (e) {
+      if (apiErrorCode(e) === 'ACTIVE_API_KEYS_EXIST') {
+        setRegenerateOpen(false);
+        setDeactivateKeysOpen(true);
+        return;
+      }
       notificationsService.error({ text: apiErrorMessage(e, 'Failed to generate the API key') });
     } finally {
       setGenerating(false);
@@ -171,7 +178,7 @@ export const IntegrationsTab = () => {
       <Dialog
         isOpen={regenerateOpen}
         onClose={() => setRegenerateOpen(false)}
-        onPrimaryAction={handleGenerate}
+        onPrimaryAction={() => handleGenerate()}
         onSecondaryAction={() => setRegenerateOpen(false)}
         isLoading={generating}
         primaryAction="Regenerate"
@@ -179,6 +186,19 @@ export const IntegrationsTab = () => {
         primaryActionColor="danger"
         title="Regenerate API key?"
         subtitle="This immediately invalidates the current key. Acronis will stop working until you paste the new one."
+      />
+
+      <Dialog
+        isOpen={deactivateKeysOpen}
+        onClose={() => setDeactivateKeysOpen(false)}
+        onPrimaryAction={() => handleGenerate(true)}
+        onSecondaryAction={() => setDeactivateKeysOpen(false)}
+        isLoading={generating}
+        primaryAction="Deactivate and continue"
+        secondaryAction="Cancel"
+        primaryActionColor="danger"
+        title="Deactivate your API keys?"
+        subtitle="API keys can't be used while Acronis is connected. Your active keys will stop working immediately. You can reactivate them after disconnecting Acronis."
       />
     </div>
   );
