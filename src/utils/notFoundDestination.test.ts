@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { getConsoleLoginPath, getNotFoundDestination, resolveConsoleArea } from './notFoundDestination';
+import { getConsoleLoginPath, getNotFoundDestination, isManagementHostname, resolveConsoleArea } from './notFoundDestination';
 
 const SHARED_HOST = 'cloud.internxt.com';
 
 describe('resolveConsoleArea', () => {
   it('uses the console named in the path', () => {
-    expect(resolveConsoleArea('/management/nope', SHARED_HOST)).toBe('management');
+    expect(resolveConsoleArea('/management/nope', 'os.management.internxt.com')).toBe('management');
     expect(resolveConsoleArea('/partners/sub-accounts/1/extra', SHARED_HOST)).toBe('partners');
     expect(resolveConsoleArea('/wholesalers/x', SHARED_HOST)).toBe('wholesalers');
     expect(resolveConsoleArea('/subaccount/missing', SHARED_HOST)).toBe('subaccount');
@@ -25,6 +25,22 @@ describe('resolveConsoleArea', () => {
   it('defaults to the sub-account console on shared and custom domains', () => {
     expect(resolveConsoleArea('/nope', SHARED_HOST)).toBe('subaccount');
     expect(resolveConsoleArea('/nope', 'storage.acme.com')).toBe('subaccount');
+  });
+});
+
+describe('isManagementHostname', () => {
+  it('allows the management domain, previews and local development', () => {
+    expect(isManagementHostname('os.management.internxt.com')).toBe(true);
+    expect(isManagementHostname('branch-abc-object-storage-management-web.storageinternxt.workers.dev')).toBe(true);
+    expect(isManagementHostname('localhost')).toBe(true);
+  });
+
+  it('hides management on every other domain', () => {
+    expect(isManagementHostname('os.partners.internxt.com')).toBe(false);
+    expect(isManagementHostname('os.wholesalers.internxt.com')).toBe(false);
+    expect(isManagementHostname(SHARED_HOST)).toBe(false);
+    expect(isManagementHostname('storage.acme.com')).toBe(false);
+    expect(resolveConsoleArea('/management/login', 'os.partners.internxt.com')).toBe('partners');
   });
 });
 

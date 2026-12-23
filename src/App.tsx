@@ -35,7 +35,7 @@ import { PartnersResetPasswordPage } from './partners/views/PartnersResetPasswor
 import { SubAccountResetPasswordPage } from './sub-account/views/SubAccountResetPasswordPage';
 import { SharePage } from './views/SharePage';
 import { NotFoundPage } from './views/NotFoundPage';
-import { getConsoleLoginPath, resolveConsoleArea } from './utils/notFoundDestination';
+import { getConsoleLoginPath, isManagementHostname, resolveConsoleArea } from './utils/notFoundDestination';
 import { SubAccountBrandingProvider } from './sub-account/context/SubAccountBrandingContext/SubAccountBrandingContext';
 import { WholesalersProvider } from './wholesalers/context/wholesalersContext';
 import { WholesalersLoginPage } from './wholesalers/views/WholesalersLoginPage';
@@ -72,17 +72,21 @@ export function App() {
                     <Route path="/share/:token" element={<SharePage />} />
 
                     {/* Management console */}
-                    <Route path="/management/login" element={<ManagementLoginPage />} />
-                    <Route element={<ManagementAuthRoute />}>
-                      <Route path="/management/accounts" element={<AccountsPage />} />
-                      <Route path="/management/accounts/:id" element={<ManagementSubAccountDetailPage />} />
-                      <Route path="/management/partners" element={<PartnersPage />} />
-                      <Route path="/management/partners/:id" element={<PartnerDetailPage />} />
-                      <Route path="/management/wholesalers" element={<WholesalersPage />} />
-                      <Route path="/management/wholesalers/:id" element={<WholesalerDetailPage />} />
-                      <Route path="/management/settings" element={<ManagementSettingsPage />} />
-                    </Route>
-                    <Route path="/management" element={<Navigate to="/management/accounts" />} />
+                    {isManagementHostname(window.location.hostname) && (
+                      <>
+                        <Route path="/management/login" element={<ManagementLoginPage />} />
+                        <Route element={<ManagementAuthRoute />}>
+                          <Route path="/management/accounts" element={<AccountsPage />} />
+                          <Route path="/management/accounts/:id" element={<ManagementSubAccountDetailPage />} />
+                          <Route path="/management/partners" element={<PartnersPage />} />
+                          <Route path="/management/partners/:id" element={<PartnerDetailPage />} />
+                          <Route path="/management/wholesalers" element={<WholesalersPage />} />
+                          <Route path="/management/wholesalers/:id" element={<WholesalerDetailPage />} />
+                          <Route path="/management/settings" element={<ManagementSettingsPage />} />
+                        </Route>
+                        <Route path="/management" element={<Navigate to="/management/accounts" />} />
+                      </>
+                    )}
 
                     {/* Partners console */}
                     <Route path="/partners/login" element={<PartnersLoginPage />} />
