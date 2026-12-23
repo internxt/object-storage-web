@@ -42,7 +42,8 @@
       "lowercase": "At least one lowercase letter",
       "uppercase": "At least one uppercase letter",
       "digit": "At least one digit",
-      "specialChar": "At least one special character (!@#$%^&* etc)",
+      "specialChar": "At least one special character ({{symbols}})",
+      "allowedChars": "Only English letters, digits and symbols, without spaces",
       "maxLength": "At most {{count}} characters"
     }
   },
