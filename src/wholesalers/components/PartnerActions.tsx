@@ -25,7 +25,7 @@ export const PartnerActions = ({
   onRename,
   variant = 'menu',
 }: {
-  partner: WholesalerPartner;
+  partner: Pick<WholesalerPartner, 'id' | 'name' | 'email' | 'status'>;
   onDelete: (id: string, confirmation: DeleteConfirmation) => Promise<void>;
   onDeleted: () => void;
   onRename?: (id: string, name: string) => Promise<void>;

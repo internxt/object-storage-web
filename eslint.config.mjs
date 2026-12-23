@@ -23,6 +23,19 @@ export default [
     },
   },
   {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/utils/apiError.ts', '**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[object.property.name='response'][property.name=/^(status|data)$/]",
+          message: 'Use the helpers in src/utils/apiError.ts to read API errors, or add one there.',
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.config.js', '**/*.config.cjs'],
     languageOptions: {
       globals: globals.node,
