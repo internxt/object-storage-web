@@ -2,7 +2,7 @@ import managementAxios from '../core/management-axios';
 
 export type ManagementAuditAction = 'delete' | 'create' | 'update_role' | 'reset_2fa' | 'change_password';
 
-export type ManagementAuditEntityType = 'sub_account' | 'partner' | 'wholesaler' | 'management_member';
+export type ManagementAuditEntityType = 'sub_account' | 'partner' | 'wholesaler' | 'management';
 
 export type ManagementAuditStatus = 'incomplete' | 'completed' | 'failed';
 
@@ -15,6 +15,7 @@ export interface ManagementAuditSnapshot {
   wholesalerId?: string | null;
   role?: string;
   newRole?: string;
+  transferredAccounts?: { wholesalers: number; partners: number; subAccounts: number };
 }
 
 export interface ManagementAuditEvent {
