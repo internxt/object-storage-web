@@ -150,6 +150,7 @@ export const PartnerDetailPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { isOwner } = useManagement();
+  const backTo: string = location.state?.backTo ?? '/management/partners';
 
   const [partner, setPartner] = useState<Partner | undefined>(undefined);
   const [partnerLoading, setPartnerLoading] = useState(true);
@@ -222,7 +223,7 @@ export const PartnerDetailPage = () => {
   }, [id, range]);
 
   if (partnerNotFound) {
-    navigate('/management/partners');
+    navigate(backTo);
     return null;
   }
 
@@ -236,7 +237,7 @@ export const PartnerDetailPage = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
-        <button onClick={() => navigate('/management/partners')} style={buttonStyle}>
+        <button onClick={() => navigate(backTo)} style={buttonStyle}>
           <ArrowLeft size={14} />
           Back
         </button>
@@ -284,7 +285,7 @@ export const PartnerDetailPage = () => {
               entity="partner"
               entityEmail={partner.email}
               onDelete={(confirmation) => partnersService.deletePartner(partner.id, confirmation)}
-              onDeleted={() => navigate('/management/partners')}
+              onDeleted={() => navigate(backTo)}
             />
           </div>
         )}

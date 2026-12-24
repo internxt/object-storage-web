@@ -22,7 +22,15 @@ import {
   EyeIcon,
 } from '@phosphor-icons/react';
 import prettyBytes from 'pretty-bytes';
-import { S3Object, s3Service, isAccessDeniedError, RetentionMode, VersioningStatus } from '../../services/s3.service';
+import {
+  S3Object,
+  s3Service,
+  isAccessDeniedError,
+  RetentionMode,
+  VersioningStatus,
+  BucketNotEmptyError,
+  BucketLeftovers,
+} from '../../services/s3.service';
 import { formatDateTime } from '../../utils/formatDate';
 import { getPreviewInfo, PreviewKind } from '../../utils/previewable';
 import notificationsService from '../../services/notifications.service';
@@ -1014,6 +1022,20 @@ export const SubAccountBucketDetailPage = () => {
     }
   };
 
+  const bucketNotEmptyMessage = (leftovers: BucketLeftovers) => {
+    const found = (
+      [
+        ['objects', 'bucketNotEmpty.objects'],
+        ['previousVersions', 'bucketNotEmpty.previousVersions'],
+        ['deleteMarkers', 'bucketNotEmpty.deleteMarkers'],
+        ['multipartUploads', 'bucketNotEmpty.multipartUploads'],
+      ] as const
+    )
+      .filter(([kind]) => leftovers[kind])
+      .map(([, key]) => t(key));
+    return t('bucketNotEmpty.message', { found: found.join(', ') });
+  };
+
   const onConfirmDeleteBucket = async () => {
     if (!client || !bucketName) return;
     setIsDeletingBucket(true);
@@ -1021,7 +1043,9 @@ export const SubAccountBucketDetailPage = () => {
       await s3Service.deleteBucket(client, bucketName);
       navigate('/subaccount/buckets');
     } catch (err) {
-      notificationsService.error({ text: (err as Error).message });
+      notificationsService.error({
+        text: err instanceof BucketNotEmptyError ? bucketNotEmptyMessage(err.leftovers) : (err as Error).message,
+      });
     } finally {
       setIsDeletingBucket(false);
     }

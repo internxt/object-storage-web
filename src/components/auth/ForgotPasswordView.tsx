@@ -7,7 +7,7 @@ import TextInput from './TextInput';
 import { IFormValues } from '../PasswordInput';
 import { AuthPageLayout, type AuthPageBranding } from './AuthPageLayout';
 import { authInputClass } from './authStyles';
-import { CaptchaUnavailableError } from '../../services/captcha.service';
+import { CAPTCHA_SLOT_ID, CaptchaUnavailableError } from '../../services/captcha.service';
 
 interface ForgotPasswordViewProps {
   consoleTitle: string;
@@ -118,6 +118,8 @@ export const ForgotPasswordView = ({
             <span className="text-[13px] text-red">{submitError}</span>
           </div>
         )}
+
+        <div id={CAPTCHA_SLOT_ID} className="empty:hidden" />
 
         <button
           type="submit"

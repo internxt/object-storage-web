@@ -477,6 +477,7 @@ export const PartnersSubAccountsPage = () => {
         onClose={() => setIsCreateModalOpen(false)}
         onSubmit={handleCreate}
         consoleUrl={consoleUrl}
+        showBillingAddress={false}
       />
     </div>
   );

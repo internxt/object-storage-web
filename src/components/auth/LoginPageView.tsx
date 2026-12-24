@@ -8,7 +8,7 @@ import TextInput from './TextInput';
 import PasswordInput, { IFormValues } from '../PasswordInput';
 import { BrandLogo } from '../BrandLogo';
 import { getLockedUntil, isTwoFactorRequiredError } from '../../utils/apiError';
-import { CaptchaUnavailableError } from '../../services/captcha.service';
+import { CAPTCHA_SLOT_ID, CaptchaUnavailableError } from '../../services/captcha.service';
 
 // Only app-internal paths are allowed as a post-login destination, so a crafted
 // ?redirect= can never send the user to another origin.
@@ -220,6 +220,8 @@ export const LoginPageView = ({
                   <span className="text-[13px] text-red">{loginError}</span>
                 </div>
               )}
+
+              <div id={CAPTCHA_SLOT_ID} className="empty:hidden" />
 
               <button
                 type="submit"

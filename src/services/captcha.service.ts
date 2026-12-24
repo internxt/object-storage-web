@@ -3,6 +3,7 @@ import axios from 'axios';
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
 const CAPTCHA_HEADER = 'x-internxt-captcha';
 const CAPTCHA_FAILED_CODE = 'CAPTCHA_FAILED';
+export const CAPTCHA_SLOT_ID = 'captcha-slot';
 
 interface TurnstileOptions {
   sitekey: string;
@@ -34,6 +35,12 @@ export class CaptchaUnavailableError extends Error {
 
 function createContainer(): HTMLElement {
   const container = document.createElement('div');
+  const slot = document.getElementById(CAPTCHA_SLOT_ID);
+
+  if (slot) {
+    slot.appendChild(container);
+    return container;
+  }
 
   container.style.position = 'fixed';
   container.style.inset = '0';

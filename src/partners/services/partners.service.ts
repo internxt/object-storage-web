@@ -82,7 +82,8 @@ async function createSubAccount(dto: {
   postalCode?: string;
   companyVatId?: string;
 }): Promise<void> {
-  await partnersAxios.post(`${API}/sub-accounts`, dto);
+  const { name, email, password } = dto;
+  await partnersAxios.post(`${API}/sub-accounts`, { name, email, password });
 }
 
 async function updateSubAccountName(id: string, name: string): Promise<void> {
@@ -259,6 +260,39 @@ async function disableTwoFactor(password: string, code: string): Promise<void> {
   await partnersAxios.delete(`${API}/tfa`, { data: { password, code } });
 }
 
+export interface PartnerApiKey {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  status: 'ACTIVE' | 'DEACTIVATED';
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreatedPartnerApiKey extends PartnerApiKey {
+  key: string;
+}
+
+async function listApiKeys(): Promise<PartnerApiKey[]> {
+  const response = await partnersAxios.get('/api-keys');
+  return response.data;
+}
+
+async function createApiKey(dto: { name: string; expiresAt?: string }): Promise<CreatedPartnerApiKey> {
+  const response = await partnersAxios.post('/api-keys', dto);
+  return response.data;
+}
+
+async function revokeApiKey(id: string): Promise<void> {
+  await partnersAxios.delete(`/api-keys/${id}`);
+}
+
+async function reactivateApiKey(id: string): Promise<PartnerApiKey> {
+  const response = await partnersAxios.post(`/api-keys/${id}/reactivate`);
+  return response.data;
+}
+
 export const partnersService = {
   getMe,
   exportDailyUsage,
@@ -285,4 +319,8 @@ export const partnersService = {
   getTwoFactorSetup,
   enableTwoFactor,
   disableTwoFactor,
+  listApiKeys,
+  createApiKey,
+  revokeApiKey,
+  reactivateApiKey,
 };

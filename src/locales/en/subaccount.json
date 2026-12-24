@@ -264,7 +264,7 @@
     "accessKeys": {
       "title": "Access Keys",
       "manage": "Manage Access Keys",
-      "regenerate": "Regenerate",
+      "regenerate": "Reset Access Keys",
       "loading": "Loading...",
       "empty": "No credentials available.",
       "columnName": "Name",
@@ -276,12 +276,22 @@
       "accessKeyCopied": "Access Key ID copied",
       "secretKeyCopied": "Secret Key copied",
       "loadFailed": "Failed to load S3 credentials",
-      "regenerated": "Access keys regenerated",
-      "regenerateFailed": "Failed to regenerate access keys",
-      "regenerateConfirmTitle": "Regenerate access keys",
-      "regenerateConfirmSubtitle": "This will invalidate the current keys immediately. Any integration using them will stop working until updated.",
+      "regenerated": "Access keys reset",
+      "regenerateFailed": "Failed to reset access keys",
+      "regenerateConfirmTitle": "Reset access keys",
+      "regenerateConfirmSubtitle": "This will delete all your access keys, including the primary one, and create a new primary key. Any integration using them will stop working until updated.",
       "active": "Active",
-      "primary": "Primary"
+      "primary": "Primary",
+      "generate": "Generate Access Key",
+      "generated": "Access key generated",
+      "generateFailed": "Failed to generate access key",
+      "generateLimitReached": "You already hold the maximum number of access keys. Use Reset Access Keys to start again with a single key.",
+      "secondaryAccessKey": "Secondary Access Key",
+      "deleteKey": "Delete Key",
+      "deleted": "Access key deleted",
+      "deleteFailed": "Failed to delete access key",
+      "deleteConfirmTitle": "Delete access key",
+      "deleteConfirmSubtitle": "This key will be invalidated immediately. Any integration using it will stop working until updated."
     },
     "account": {
       "sectionTitle": "Account Information",
@@ -375,6 +385,13 @@
     "roleStandard": "Standard",
     "roleAdmin": "Admin",
     "submit": "Add Member"
+  },
+  "bucketNotEmpty": {
+    "message": "This bucket cannot be deleted because it still contains: {{found}}. Remove them first; turn on \"Show versions\" in the bucket to see versions and delete markers.",
+    "objects": "objects",
+    "previousVersions": "previous object versions",
+    "deleteMarkers": "delete markers",
+    "multipartUploads": "incomplete multipart uploads"
   },
   "deleteBucketModal": {
     "title": "Delete bucket",

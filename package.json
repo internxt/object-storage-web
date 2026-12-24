@@ -22,7 +22,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1076.0",
     "@azure/msal-browser": "^5.17.0",
     "@phosphor-icons/react": "^2.1.10",
-    "axios": "^1.20.0",
+    "axios": "^1.21.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "dayjs": "^1.11.21",
@@ -57,7 +57,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "@vitest/coverage-istanbul": "^5.0.5",
     "autoprefixer": "^10.5.2",
-    "eslint": "^10.13.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^15.15.0",
@@ -68,7 +68,7 @@
     "prettier": "^3.9.10",
     "tailwindcss": "3.3.4",
     "typescript": "~5.7.2",
-    "vite": "^6.4.5",
+    "vite": "^6.4.6",
     "vitest": "^5.0.5"
   },
   "overrides": {
