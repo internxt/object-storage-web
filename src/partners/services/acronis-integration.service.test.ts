@@ -32,6 +32,24 @@ describe('acronisIntegrationService', () => {
     expect(result).toEqual({ apiKey: 'iak_generated-key' });
   });
 
+  test.each([
+    { args: [], expected: false },
+    { args: [true], expected: true },
+  ])(
+    'when generateApiKey is called with $args, then it sends deactivateApiKeys: $expected',
+    async ({ args, expected }) => {
+      let seenBody: unknown;
+      partnersAxios.defaults.adapter = mockAdapter((config) => {
+        seenBody = JSON.parse(config.data);
+        return { status: 201, data: { apiKey: 'iak_generated-key' } };
+      });
+
+      await acronisIntegrationService.generateApiKey(...args);
+
+      expect(seenBody).toEqual({ deactivateApiKeys: expected });
+    },
+  );
+
   test('when revokeApiKey is called, then it DELETEs the current key', async () => {
     let seenConfig: { url?: string; method?: string } | undefined;
     partnersAxios.defaults.adapter = mockAdapter((config) => {
