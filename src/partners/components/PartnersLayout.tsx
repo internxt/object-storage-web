@@ -1,7 +1,8 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { usePartners } from '../context/usePartners';
-import { SignOutIcon, ArrowSquareOutIcon, GearSixIcon, QuestionIcon } from '@phosphor-icons/react';
+import { SignOutIcon, ArrowSquareOutIcon, GearSixIcon } from '@phosphor-icons/react';
+import { HelpCenterLink } from '../../components/HelpCenterLink';
 import { partnersService } from '../services/partners.service';
 import notificationsService from '../../services/notifications.service';
 import { T, shadow } from '../../sub-account/tokens';
@@ -251,26 +252,7 @@ export const PartnersLayout = ({ children }: { children: ReactNode }) => {
 
         <div style={{ flex: 1 }} />
 
-        <button
-          onClick={() => window.open('https://help.internxt.com/en/collections/10286865-internxt-s3', '_blank')}
-          aria-label="Help"
-          title="Help"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 32,
-            height: 32,
-            marginRight: 12,
-            background: 'transparent',
-            border: 'none',
-            borderRadius: '50%',
-            color: T.gray60,
-            cursor: 'pointer',
-          }}
-        >
-          <QuestionIcon size={20} />
-        </button>
+        <HelpCenterLink />
 
         <AvatarMenu initials={initials} onLogout={handleLogOut} />
       </header>

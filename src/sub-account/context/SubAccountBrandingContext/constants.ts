@@ -1,7 +1,11 @@
 import { type CSSProperties } from 'react';
 import type { SubAccountBranding } from '../../services/sub-account-branding.service';
 
-export const DEFAULT_BRANDING: SubAccountBranding = { logoUrl: null, primaryColor: null };
+export const DEFAULT_BRANDING: SubAccountBranding = {
+  logoUrl: null,
+  primaryColor: null,
+  helpCenterButtonUrl: null,
+};
 export const BRANDING_CACHE_KEY = 'sub-account-branding';
 
 export type BrandingStyles = CSSProperties &

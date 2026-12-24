@@ -58,5 +58,8 @@
     "description": "La página que buscas no existe o puede que se haya movido.",
     "goHome": "Volver al inicio",
     "goToLogin": "Ir a iniciar sesión"
+  },
+  "helpCenter": {
+    "label": "Centro de ayuda"
   }
 }

@@ -3,11 +3,24 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSubAccount } from '../context/useSubAccount';
 import { useSubAccountBranding } from '../context/SubAccountBrandingContext/useSubAccountBranding';
+import { isSharedConsoleHostname } from '../context/SubAccountBrandingContext/service';
 import { ConsoleTopBar } from './ConsoleTopBar';
+import type { SubAccountBranding } from '../services/sub-account-branding.service';
 import { subAccountBillingService } from '../services/sub-account-billing.service';
 import notificationsService from '../../services/notifications.service';
 import { T } from '../tokens';
 import Skeleton, { SkeletonTheme } from 'react-loading-skeleton';
+
+const getHelpCenter = (isBranded: boolean, branding: SubAccountBranding): { url?: string } | undefined => {
+  if (!isBranded) {
+    return {};
+  }
+  if (branding.helpCenterButtonUrl) {
+    return { url: branding.helpCenterButtonUrl };
+  }
+
+  return undefined;
+};
 
 const toInitials = (email: string | null): string => {
   if (!email) return 'SA';
@@ -71,6 +84,7 @@ export const SubAccountLayout = ({ children }: { children: ReactNode }) => {
         onLogout={handleLogOut}
         user={{ email: email ?? undefined, initials: toInitials(email) }}
         billing={isAdmin && !partnerId ? { loading: billingLoading, onClick: openBilling } : undefined}
+        helpCenter={getHelpCenter(Boolean(partnerId) || !isSharedConsoleHostname(), branding)}
       />
       <main style={{ flex: 1, padding: '24px 28px', overflow: 'auto' }}>{children}</main>
     </div>

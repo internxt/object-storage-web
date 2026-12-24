@@ -7,11 +7,12 @@ import type { Branding } from '../../services/branding.service';
 import notificationsService from '../../../services/notifications.service';
 import { getErrorMessage } from './service';
 
-function toFormBranding({ logoUrl, primaryColor, consoleHostname }: Branding) {
+function toFormBranding({ logoUrl, primaryColor, consoleHostname, helpCenterButtonUrl }: Branding) {
   return {
     logoUrl: logoUrl ?? '',
     primaryColor: primaryColor ?? '',
     consoleHostname: consoleHostname ?? '',
+    helpCenterButtonUrl: helpCenterButtonUrl ?? '',
   };
 }
 
@@ -35,6 +36,7 @@ export function BrandingTab() {
         logoUrl: branding.logoUrl.trim() || null,
         primaryColor: branding.primaryColor.trim() || null,
         consoleHostname: branding.consoleHostname.trim().toLowerCase() || null,
+        helpCenterButtonUrl: branding.helpCenterButtonUrl.trim() || null,
       });
       setBranding(toFormBranding(response));
       notificationsService.success({ text: 'Branding saved successfully.' });

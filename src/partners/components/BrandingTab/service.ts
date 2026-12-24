@@ -61,6 +61,23 @@ export function validateConsoleHostname(
   return { isValid: false, error: 'Use a valid hostname, for example acme.cloud.internxt.com' };
 }
 
+export function validateHelpCenterUrl(
+  value: string,
+): { isValid: true; error?: undefined } | { isValid: false; error: string } {
+  if (!value) {
+    return { isValid: true };
+  }
+
+  try {
+    if (new URL(value).protocol === 'https:') {
+      return { isValid: true };
+    }
+    return { isValid: false, error: 'Help Center URL must use HTTPS' };
+  } catch {
+    return { isValid: false, error: 'Help Center URL must be a valid HTTPS URL' };
+  }
+}
+
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const message = error.response?.data?.message;

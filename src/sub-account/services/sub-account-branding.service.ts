@@ -3,6 +3,7 @@ import subAccountAxios from '../core/sub-account-axios';
 export type SubAccountBranding = {
   logoUrl: string | null;
   primaryColor: string | null;
+  helpCenterButtonUrl: string | null;
 };
 
 async function getBrandingBySubAccountId(subAccountId: string): Promise<SubAccountBranding> {
