@@ -198,7 +198,7 @@ export const IntegrationsTab = () => {
         secondaryAction="Cancel"
         primaryActionColor="danger"
         title="Deactivate your API keys?"
-        subtitle="API keys can't be used while Acronis is connected. Your active keys will stop working immediately. You can reactivate them after disconnecting Acronis."
+        subtitle="API keys can't be used while Acronis is connected. Your active keys will stop working immediately. You can reactivate them after disconnecting Acronis here and in Acronis Cyber Protect Cloud."
       />
     </div>
   );
