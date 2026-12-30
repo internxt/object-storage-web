@@ -66,6 +66,8 @@ const ActionsMenu = ({
     setConfirmAction(null);
   };
 
+  if (account.status === 'PARTNER_SUSPENDED') return null;
+
   return (
     <div>
       <button

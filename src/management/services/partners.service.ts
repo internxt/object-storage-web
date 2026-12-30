@@ -10,7 +10,7 @@ export interface Partner {
   storageProviderId: string;
   name: string | null;
   email: string | null;
-  status: 'ACTIVE' | 'DELETED';
+  status: 'ACTIVE' | 'SUSPENDED' | 'DELETED';
   providerCreatedAt: string | null;
   activeStorageTb: number;
   subAccountsCount: number;
@@ -72,7 +72,7 @@ interface PartnerRaw {
   storageProviderId: string;
   name?: string | null;
   email?: string | null;
-  status?: string;
+  status: Partner['status'];
   providerCreatedAt?: string | null;
   activeStorageTb?: number;
   subAccountsCount?: number;
@@ -86,7 +86,7 @@ function mapPartner(raw: PartnerRaw): Partner {
     storageProviderId: raw.storageProviderId,
     name: raw.name ?? null,
     email: raw.email ?? null,
-    status: raw.status === 'DELETED' ? 'DELETED' : 'ACTIVE',
+    status: raw.status,
     providerCreatedAt: raw.providerCreatedAt ?? null,
     activeStorageTb: raw.activeStorageTb ?? 0,
     subAccountsCount: raw.subAccountsCount ?? 0,

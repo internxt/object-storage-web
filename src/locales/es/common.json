@@ -8,6 +8,7 @@
     "twoFactorCodePlaceholder": "Código de 6 dígitos",
     "invalidCode": "Código no válido",
     "invalidCredentials": "Credenciales no válidas",
+    "accountSuspended": "Tu cuenta ha sido suspendida. Ponte en contacto con tu administrador.",
     "accountLocked": "Demasiados intentos fallidos. Tu cuenta está bloqueada hasta las {{time}}.",
     "accountLockedWithReset": "Demasiados intentos fallidos. Tu cuenta está bloqueada hasta las {{time}}. También puedes restablecer tu contraseña.",
     "or": "o",

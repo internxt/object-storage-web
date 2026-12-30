@@ -114,9 +114,7 @@ export const LoginPageView = ({
       } else if (supportsTwoFactor && !twoFactorRequired && isTwoFactorRequiredError(err)) {
         setTwoFactorRequired(true);
       } else {
-        setLoginError(
-          twoFactorRequired ? t('login.invalidCode') : (mapLoginError?.(err) ?? t('login.invalidCredentials')),
-        );
+        setLoginError(mapLoginError?.(err) ?? t(twoFactorRequired ? 'login.invalidCode' : 'login.invalidCredentials'));
       }
     } finally {
       setIsLoggingIn(false);

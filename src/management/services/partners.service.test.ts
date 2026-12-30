@@ -97,6 +97,28 @@ describe('management partnersService', () => {
     expect(result.status).toBe('ACTIVE');
   });
 
+  test('when a partner is SUSPENDED, then getPartnerById preserves the SUSPENDED status', async () => {
+    managementAxios.defaults.adapter = mockAdapter(() => ({
+      status: 200,
+      data: { id: 'p1', storageProviderId: 'sp1', status: 'SUSPENDED' },
+    }));
+
+    const result = await partnersService.getPartnerById('p1');
+
+    expect(result.status).toBe('SUSPENDED');
+  });
+
+  test('when a partner has a status the console does not know, then getPartnerById does not report it as ACTIVE', async () => {
+    managementAxios.defaults.adapter = mockAdapter(() => ({
+      status: 200,
+      data: { id: 'p1', storageProviderId: 'sp1', status: 'ARCHIVED' },
+    }));
+
+    const result = await partnersService.getPartnerById('p1');
+
+    expect(result.status).toBe('ARCHIVED');
+  });
+
   test('when deletePartner is called with a confirmation, then it sends a DELETE with the email as a query param and the code in the 2FA header, and no body', async () => {
     let seenConfig: AxiosRequestConfig | undefined;
     managementAxios.defaults.adapter = mockAdapter((config) => {

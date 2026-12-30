@@ -20,7 +20,7 @@ export interface SubAccount {
   deletionDate?: string;
   trialExpiration?: string;
   mfa?: boolean;
-  status: 'PAID_ACCOUNT' | 'SUSPENDED' | 'PENDING_DELETION' | 'DELETED';
+  status: 'PAID_ACCOUNT' | 'SUSPENDED' | 'PARTNER_SUSPENDED' | 'PENDING_DELETION' | 'DELETED';
   recordDate: string;
   customerId?: string | null;
 }
@@ -54,7 +54,7 @@ interface DbSubAccount {
   name: string;
   storageProviderId: string;
   storageProvider: string;
-  status: 'ACTIVE' | 'SUSPENDED' | 'PENDING_DELETION' | 'DELETED';
+  status: 'ACTIVE' | 'SUSPENDED' | 'PARTNER_SUSPENDED' | 'PENDING_DELETION' | 'DELETED';
   email: string | null;
   partnerId?: string | null;
   partnerName?: string | null;
@@ -73,7 +73,7 @@ function mapDbSubAccount(raw: DbSubAccount): SubAccount {
     email: raw.email ?? '',
     partnerId: raw.partnerId ?? null,
     partnerName: raw.partnerName ?? null,
-    status: toConsoleStatus(raw.status),
+    status: raw.status === 'PARTNER_SUSPENDED' ? raw.status : toConsoleStatus(raw.status),
     activeStorage: (raw.activeStorageBytes ?? 0) * BYTES_TO_TB,
     deletedStorage: (raw.deletedStorageBytes ?? 0) * BYTES_TO_TB,
     creationDate: raw.createdAt ? new Date(raw.createdAt).toISOString() : '',

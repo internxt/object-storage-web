@@ -72,6 +72,20 @@ describe('managementService', () => {
       expect(result.total).toBe(1);
       expect(result.subAccounts[0].status).toBe('DELETED');
     });
+
+    test('when a sub-account is suspended with its partner, then it is kept apart from the ones suspended on their own', async () => {
+      managementAxios.defaults.adapter = mockAdapter(() => ({
+        status: 200,
+        data: [
+          { id: 'sa-1', status: 'PARTNER_SUSPENDED' },
+          { id: 'sa-2', status: 'SUSPENDED' },
+        ],
+      }));
+
+      const result = await managementService.getSubAccounts({});
+
+      expect(result.subAccounts.map(({ status }) => status)).toEqual(['PARTNER_SUSPENDED', 'SUSPENDED']);
+    });
   });
 
   test('when createSubAccount is called, then it posts the new sub-account', async () => {
