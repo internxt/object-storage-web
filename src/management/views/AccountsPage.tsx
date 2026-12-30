@@ -51,7 +51,9 @@ export const AccountsPage = () => {
       const res = await managementService.getSubAccounts({
         page,
         perPage: PER_PAGE,
-        status: (statusFilter as Exclude<SubAccount['status'], 'PENDING_DELETION'> | undefined) || undefined,
+        status:
+          (statusFilter as Exclude<SubAccount['status'], 'PARTNER_SUSPENDED' | 'PENDING_DELETION'> | undefined) ||
+          undefined,
         name: debouncedSearchName || undefined,
         sortBy: activeStorageSortOrder ? 'activeStorage' : undefined,
         sortOrder: activeStorageSortOrder,
