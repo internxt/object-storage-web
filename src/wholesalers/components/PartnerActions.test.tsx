@@ -100,4 +100,22 @@ describe('PartnerActions', () => {
     expect(screen.getByRole('status', { name: 'Suspending partner' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Actions for partner/i })).not.toBeInTheDocument();
   });
+
+  test('when a status change is in progress in button variant, then the buttons are disabled and a spinner is shown', () => {
+    renderWithProviders(
+      <PartnerActions
+        partner={makePartner('SUSPENDED')}
+        onDelete={vi.fn()}
+        onDeleted={vi.fn()}
+        onSuspend={vi.fn()}
+        onReactivate={vi.fn()}
+        isStatusPending
+        variant="button"
+      />,
+    );
+
+    expect(screen.getByRole('status', { name: 'Reactivating partner' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Reactivating/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
+  });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   wholesalersService,
   WholesalerPartnerDetail,
@@ -6,6 +6,7 @@ import {
 } from '../services/wholesalers.service';
 import notificationsService from '../../services/notifications.service';
 import { apiErrorMessage, hasApiErrorStatus } from '../../utils/apiError';
+import { usePartnerStatusChange } from './usePartnerStatusChange';
 
 const NOT_FOUND_STATUSES = [400, 403, 404];
 
@@ -46,14 +47,18 @@ export function useWholesalerPartner(id: string | undefined) {
   const [usage, setUsage] = useState<WholesalerPartnerUsageSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const loadedIdRef = useRef<string>(undefined);
 
   useEffect(() => {
     if (!id) return;
     let stale = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPartner(undefined);
-    setNotFound(false);
-    setLoading(true);
+    if (loadedIdRef.current !== id) {
+      loadedIdRef.current = undefined;
+      setPartner(undefined);
+      setNotFound(false);
+      setLoading(true);
+    }
     loadWholesalerPartner(id).then((result) => {
       if (stale) return;
       if (result.kind === 'notFound') {
@@ -61,6 +66,7 @@ export function useWholesalerPartner(id: string | undefined) {
       } else if (result.kind === 'error') {
         notificationsService.error({ text: result.message });
       } else {
+        loadedIdRef.current = id;
         setPartner(result.partner);
         setUsage(result.usage);
         if (result.usageError) notificationsService.error({ text: result.usageError });
@@ -70,13 +76,23 @@ export function useWholesalerPartner(id: string | undefined) {
     return () => {
       stale = true;
     };
-  }, [id]);
+  }, [id, reloadKey]);
+
+  const reload = () => setReloadKey((key) => key + 1);
 
   const rename = async (name: string) => {
     if (!partner) return;
     await wholesalersService.updatePartnerName(partner.id, name);
-    setPartner({ ...partner, name });
+    setPartner((current) => (current?.id === partner.id ? { ...current, name } : current));
+    reload();
   };
 
-  return { partner, usage, loading, notFound, rename };
+  const { pendingPartnerIds, suspend, reactivate } = usePartnerStatusChange((changedId, newStatus) => {
+    if (changedId !== id) return;
+    if (newStatus) setPartner((current) => (current?.id === id ? { ...current, status: newStatus } : current));
+    reload();
+  });
+  const isStatusPending = Boolean(id && pendingPartnerIds.has(id));
+
+  return { partner, usage, loading, notFound, isStatusPending, rename, suspend, reactivate };
 }
