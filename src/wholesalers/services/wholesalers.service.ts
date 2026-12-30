@@ -44,6 +44,14 @@ async function deletePartner(id: string, confirmation: DeleteConfirmation): Prom
   await wholesalersAxios.delete(`${API}/partners/${id}`, deleteConfirmationRequestConfig(confirmation));
 }
 
+async function suspendPartner(id: string): Promise<void> {
+  await wholesalersAxios.put(`${API}/partners/${id}/suspend`);
+}
+
+async function reactivatePartner(id: string): Promise<void> {
+  await wholesalersAxios.put(`${API}/partners/${id}/reactivate`);
+}
+
 export interface WholesalerPartnerUsageSummary {
   totalSubAccounts: number;
   activeStorageTb: number;
@@ -192,6 +200,8 @@ export const wholesalersService = {
   createPartner,
   updatePartnerName,
   deletePartner,
+  suspendPartner,
+  reactivatePartner,
   getPartnerUsageSummary,
   getPartnerMonthlyUsage,
   getPartnersMonthlyUsage,

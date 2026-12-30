@@ -67,6 +67,34 @@ describe('wholesalersService', () => {
     expect(seenConfig?.data).toBeUndefined();
   });
 
+  test('when suspendPartner is called, then it PUTs the suspend endpoint with no body', async () => {
+    let seenConfig: AxiosRequestConfig | undefined;
+    wholesalersAxios.defaults.adapter = mockAdapter((config) => {
+      seenConfig = config;
+      return { status: 204 };
+    });
+
+    await wholesalersService.suspendPartner('p1');
+
+    expect(seenConfig?.method).toBe('put');
+    expect(seenConfig?.url).toBe('/wholesalers/partners/p1/suspend');
+    expect(seenConfig?.data).toBeUndefined();
+  });
+
+  test('when reactivatePartner is called, then it PUTs the reactivate endpoint with no body', async () => {
+    let seenConfig: AxiosRequestConfig | undefined;
+    wholesalersAxios.defaults.adapter = mockAdapter((config) => {
+      seenConfig = config;
+      return { status: 204 };
+    });
+
+    await wholesalersService.reactivatePartner('p1');
+
+    expect(seenConfig?.method).toBe('put');
+    expect(seenConfig?.url).toBe('/wholesalers/partners/p1/reactivate');
+    expect(seenConfig?.data).toBeUndefined();
+  });
+
   test('when getPartner is called, then it fetches that partner by id', async () => {
     const partner = { id: 'p1', name: 'Acme', email: 'a@acme.com', status: 'ACTIVE', createdAt: '2026-01-01' };
     let seenUrl: string | undefined;
