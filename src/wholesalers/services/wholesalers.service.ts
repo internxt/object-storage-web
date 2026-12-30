@@ -4,17 +4,19 @@ import { wholesalersAuthService } from './wholesalers-auth.service';
 
 const API = '/wholesalers';
 
+export type WholesalerPartnerStatus = 'ACTIVE' | 'SUSPENDED' | 'DELETED';
+
 export interface WholesalerPartner {
   id: string;
   name: string | null;
   email: string | null;
-  status: 'ACTIVE' | 'DELETED';
+  status: WholesalerPartnerStatus;
   activeStorageTb: number;
   subAccountsCount: number;
   createdAt: string;
 }
 
-async function getPartners(params: { page?: number; perPage?: number }): Promise<{
+async function getPartners(params: { page?: number; perPage?: number; status?: 'ACTIVE' | 'SUSPENDED' }): Promise<{
   partners: WholesalerPartner[];
   total: number;
 }> {
@@ -79,7 +81,7 @@ export interface WholesalerPartnerMonthlyUsage {
   partnerId: string;
   name: string | null;
   email: string | null;
-  status: 'ACTIVE' | 'DELETED';
+  status: WholesalerPartnerStatus;
   avgActiveStorageTb: number | null;
   partial: boolean;
   daysCounted: number | null;

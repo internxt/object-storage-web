@@ -26,10 +26,10 @@ describe('wholesalersService', () => {
       return { status: 200, data: { items: [{ id: 'p1' }], total: 1 } };
     });
 
-    const result = await wholesalersService.getPartners({ page: 1, perPage: 20 });
+    const result = await wholesalersService.getPartners({ page: 1, perPage: 20, status: 'SUSPENDED' });
 
     expect(seenConfig?.url).toBe('/wholesalers/partners');
-    expect(seenConfig?.params).toEqual({ page: 1, perPage: 20 });
+    expect(seenConfig?.params).toEqual({ page: 1, perPage: 20, status: 'SUSPENDED' });
     expect(result).toEqual({ partners: [{ id: 'p1' }], total: 1 });
   });
 
