@@ -5,6 +5,7 @@ import { WholesalerPartner, wholesalersService } from '../services/wholesalers.s
 import { DeleteConfirmationDialog } from '../../components/delete-confirmation/DeleteConfirmationDialog';
 import { DeleteConfirmation } from '../../utils/deleteConfirmation';
 import { EditClientNameModal } from '../../components/EditClientNameModal';
+import { ConfirmActionModal } from '../../management/components/ConfirmActionModal';
 import { T, shadow } from '../../sub-account/tokens';
 
 const menuItemStyle: React.CSSProperties = {
@@ -18,20 +19,44 @@ const menuItemStyle: React.CSSProperties = {
   cursor: 'pointer',
 };
 
+const StatusSpinner = ({ label }: { label: string }) => (
+  <span
+    role="status"
+    aria-label={label}
+    className="animate-spin"
+    style={{
+      width: 15,
+      height: 15,
+      borderRadius: '50%',
+      border: `2px solid ${T.gray20}`,
+      borderTopColor: T.primary,
+      display: 'inline-block',
+      flexShrink: 0,
+    }}
+  />
+);
+
 export const PartnerActions = ({
   partner,
   onDelete,
   onDeleted,
   onRename,
+  onSuspend,
+  onReactivate,
+  isStatusPending = false,
   variant = 'menu',
 }: {
   partner: Pick<WholesalerPartner, 'id' | 'name' | 'email' | 'status'>;
   onDelete: (id: string, confirmation: DeleteConfirmation) => Promise<void>;
   onDeleted: () => void;
   onRename?: (id: string, name: string) => Promise<void>;
+  onSuspend?: (id: string) => void;
+  onReactivate?: (id: string) => void;
+  isStatusPending?: boolean;
   variant?: 'menu' | 'button';
 }) => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [confirmStatusAction, setConfirmStatusAction] = useState<'suspend' | 'reactivate' | null>(null);
   const [isRenameOpen, setIsRenameOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [coords, setCoords] = useState({ top: 0, right: 0 });
@@ -53,12 +78,23 @@ export const PartnerActions = ({
   // In the table the whole row navigates to the partner detail, so clicks here must not bubble.
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
+  const canSuspend = Boolean(onSuspend) && partner.status === 'ACTIVE';
+  const canReactivate = Boolean(onReactivate) && partner.status === 'SUSPENDED';
+  const pendingLabel = partner.status === 'SUSPENDED' ? 'Reactivating partner' : 'Suspending partner';
+
   const openMenu = () => {
     if (triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
       setCoords({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
     }
     setIsMenuOpen((open) => !open);
+  };
+
+  const handleConfirmStatusAction = () => {
+    const action = confirmStatusAction;
+    setConfirmStatusAction(null);
+    if (action === 'suspend') onSuspend?.(partner.id);
+    else if (action === 'reactivate') onReactivate?.(partner.id);
   };
 
   const confirmModal = (
@@ -73,6 +109,29 @@ export const PartnerActions = ({
       onDeleted={onDeleted}
       onClose={() => setIsConfirmOpen(false)}
     />
+  );
+
+  const statusConfirmModals = (
+    <>
+      <ConfirmActionModal
+        isOpen={confirmStatusAction === 'suspend'}
+        title="Suspend partner?"
+        description="This will suspend the partner, block panel access, and suspend all its active sub-accounts. You can reactivate it at any time."
+        confirmLabel="Suspend"
+        variant="danger"
+        onConfirm={handleConfirmStatusAction}
+        onCancel={() => setConfirmStatusAction(null)}
+      />
+      <ConfirmActionModal
+        isOpen={confirmStatusAction === 'reactivate'}
+        title="Reactivate partner?"
+        description="This will restore panel access for the partner and reactivate all sub-accounts that were suspended with it."
+        confirmLabel="Reactivate"
+        variant="success"
+        onConfirm={handleConfirmStatusAction}
+        onCancel={() => setConfirmStatusAction(null)}
+      />
+    </>
   );
 
   if (variant === 'button') {
@@ -111,9 +170,23 @@ export const PartnerActions = ({
     );
   }
 
+  if (isStatusPending) {
+    return (
+      <div
+        onClick={stop}
+        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 6 }}
+      >
+        <StatusSpinner label={pendingLabel} />
+      </div>
+    );
+  }
+
+  const hasItemsBeforeDelete = Boolean(onRename) || canSuspend || canReactivate;
+
   return (
     <div onClick={stop}>
       <button
+        type="button"
         ref={triggerRef}
         onClick={openMenu}
         aria-label={`Actions for partner ${partner.name ?? partner.email ?? partner.id}`}
@@ -157,26 +230,62 @@ export const PartnerActions = ({
               }}
             >
               {onRename && (
-                <>
-                  <button
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      setIsRenameOpen(true);
-                    }}
-                    style={{ ...menuItemStyle, color: T.gray80 }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = T.gray5;
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'transparent';
-                    }}
-                  >
-                    Edit name
-                  </button>
-                  <div style={{ height: 1, background: T.gray15, margin: '4px 0' }} />
-                </>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setIsRenameOpen(true);
+                  }}
+                  style={{ ...menuItemStyle, color: T.gray80 }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = T.gray5;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'transparent';
+                  }}
+                >
+                  Edit name
+                </button>
               )}
+              {canSuspend && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setConfirmStatusAction('suspend');
+                  }}
+                  style={{ ...menuItemStyle, color: '#ef4444' }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = '#fef2f2';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'transparent';
+                  }}
+                >
+                  Suspend
+                </button>
+              )}
+              {canReactivate && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setConfirmStatusAction('reactivate');
+                  }}
+                  style={{ ...menuItemStyle, color: '#059669' }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = '#ecfdf5';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'transparent';
+                  }}
+                >
+                  Reactivate
+                </button>
+              )}
+              {hasItemsBeforeDelete && <div style={{ height: 1, background: T.gray15, margin: '4px 0' }} />}
               <button
+                type="button"
                 onClick={() => {
                   setIsMenuOpen(false);
                   setIsConfirmOpen(true);
@@ -197,6 +306,7 @@ export const PartnerActions = ({
         )}
 
       {confirmModal}
+      {statusConfirmModals}
       {onRename && (
         <EditClientNameModal
           isOpen={isRenameOpen}

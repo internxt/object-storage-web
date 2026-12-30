@@ -7,6 +7,7 @@ import { ExportPartnersUsageModal } from '../components/ExportPartnersUsageModal
 import Button from '../../components/Button';
 import { StatusFilterDropdown } from '../../components/StatusFilterDropdown';
 import { useWholesalers } from '../context/useWholesalers';
+import { usePartnerStatusChange } from '../hooks/usePartnerStatusChange';
 import notificationsService from '../../services/notifications.service';
 import { apiErrorMessage } from '../../utils/apiError';
 import { statusLabel } from '../../utils/statusLabel';
@@ -110,6 +111,11 @@ export const WholesalersPartnersPage = () => {
     reloadPartners();
   };
 
+  const { pendingPartnerIds, suspend, reactivate } = usePartnerStatusChange((id, newStatus) => {
+    if (newStatus) setPartners((current) => current.map((p) => (p.id === id ? { ...p, status: newStatus } : p)));
+    reloadPartners();
+  });
+
   const totalPages = Math.ceil(total / PER_PAGE);
   const hasPrev = page > 0;
   const hasNext = page < totalPages - 1;
@@ -206,9 +212,12 @@ export const WholesalersPartnersPage = () => {
         <WholesalersPartnersTable
           partners={partners}
           isLoading={isLoading}
+          pendingPartnerIds={pendingPartnerIds}
           onDelete={wholesalersService.deletePartner}
           onRename={handleRename}
           onDeleted={handleDeleted}
+          onSuspend={suspend}
+          onReactivate={reactivate}
         />
 
         <div

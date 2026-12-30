@@ -9,9 +9,12 @@ import { T } from '../../sub-account/tokens';
 interface Props {
   partners: WholesalerPartner[];
   isLoading: boolean;
+  pendingPartnerIds: ReadonlySet<string>;
   onDelete: (id: string, confirmation: DeleteConfirmation) => Promise<void>;
   onDeleted: () => void;
   onRename: (id: string, name: string) => Promise<void>;
+  onSuspend: (id: string) => void;
+  onReactivate: (id: string) => void;
 }
 
 const formatDate = (date?: string | null) =>
@@ -33,7 +36,16 @@ const COLUMNS = [
   { header: '', align: 'right' as const },
 ];
 
-export const WholesalersPartnersTable = ({ partners, isLoading, onDelete, onDeleted, onRename }: Props) => {
+export const WholesalersPartnersTable = ({
+  partners,
+  isLoading,
+  pendingPartnerIds,
+  onDelete,
+  onDeleted,
+  onRename,
+  onSuspend,
+  onReactivate,
+}: Props) => {
   const navigate = useNavigate();
   const { isViewer } = useWholesalers();
 
@@ -169,7 +181,15 @@ export const WholesalersPartnersTable = ({ partners, isLoading, onDelete, onDele
                   }}
                 >
                   {!isViewer && (
-                    <PartnerActions partner={p} onDelete={onDelete} onDeleted={onDeleted} onRename={onRename} />
+                    <PartnerActions
+                      partner={p}
+                      onDelete={onDelete}
+                      onDeleted={onDeleted}
+                      onRename={onRename}
+                      onSuspend={onSuspend}
+                      onReactivate={onReactivate}
+                      isStatusPending={pendingPartnerIds.has(p.id)}
+                    />
                   )}
                 </td>
               </tr>
