@@ -1,18 +1,28 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CaretLeft, CaretRight, DownloadSimpleIcon } from '@phosphor-icons/react';
 import { wholesalersService, WholesalerPartner, WholesalerUsageSummary } from '../services/wholesalers.service';
 import { WholesalersPartnersTable } from '../components/WholesalersPartnersTable';
 import { CreateWholesalerPartnerModal } from '../components/CreateWholesalerPartnerModal';
 import { ExportPartnersUsageModal } from '../components/ExportPartnersUsageModal';
 import Button from '../../components/Button';
+import { StatusFilterDropdown } from '../../components/StatusFilterDropdown';
 import { useWholesalers } from '../context/useWholesalers';
 import notificationsService from '../../services/notifications.service';
 import { apiErrorMessage } from '../../utils/apiError';
+import { statusLabel } from '../../utils/statusLabel';
 import { T, card } from '../../sub-account/tokens';
 
 const PER_PAGE = 20;
 const ACCENT = '#6366f1';
 const POSITIVE = '#10b981';
+
+type PartnerStatusFilter = '' | 'ACTIVE' | 'SUSPENDED';
+
+const STATUS_OPTIONS: readonly { label: string; value: PartnerStatusFilter }[] = [
+  { label: 'All', value: '' },
+  { label: 'Active', value: 'ACTIVE' },
+  { label: 'Suspended', value: 'SUSPENDED' },
+];
 
 const labelStyle = {
   fontSize: 10,
@@ -37,7 +47,9 @@ export const WholesalersPartnersPage = () => {
   const [partners, setPartners] = useState<WholesalerPartner[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
+  const [statusFilter, setStatusFilter] = useState<PartnerStatusFilter>('');
   const [isLoading, setIsLoading] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
@@ -50,18 +62,7 @@ export const WholesalersPartnersPage = () => {
     }
   };
 
-  const fetchPartners = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await wholesalersService.getPartners({ page, perPage: PER_PAGE });
-      setPartners(res.partners);
-      setTotal(res.total);
-    } catch (err) {
-      notificationsService.error({ text: apiErrorMessage(err, 'Failed to load partners') });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [page]);
+  const reloadPartners = () => setReloadKey((key) => key + 1);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -69,18 +70,44 @@ export const WholesalersPartnersPage = () => {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchPartners();
-  }, [fetchPartners]);
+    let stale = false;
+    const loadPartners = async () => {
+      setIsLoading(true);
+      try {
+        const res = await wholesalersService.getPartners({
+          page,
+          perPage: PER_PAGE,
+          status: statusFilter || undefined,
+        });
+        if (stale) return;
+        if (res.partners.length === 0 && page > 0) {
+          const lastPage = Math.max(0, Math.ceil(res.total / PER_PAGE) - 1);
+          setPage(Math.min(page - 1, lastPage));
+          return;
+        }
+        setPartners(res.partners);
+        setTotal(res.total);
+      } catch (err) {
+        if (stale) return;
+        notificationsService.error({ text: apiErrorMessage(err, 'Failed to load partners') });
+      }
+      setIsLoading(false);
+    };
+    loadPartners();
+    return () => {
+      stale = true;
+    };
+  }, [page, statusFilter, reloadKey]);
 
   const handleDeleted = () => {
-    fetchPartners();
+    reloadPartners();
     fetchUsageSummary();
   };
 
   const handleRename = async (id: string, name: string) => {
     await wholesalersService.updatePartnerName(id, name);
     setPartners((current) => current.map((p) => (p.id === id ? { ...p, name } : p)));
+    reloadPartners();
   };
 
   const totalPages = Math.ceil(total / PER_PAGE);
@@ -122,15 +149,30 @@ export const WholesalersPartnersPage = () => {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>
             <h2 style={{ fontSize: 16, fontWeight: 600, color: T.gray100, margin: 0 }}>Partners</h2>
-            {total > 0 && <p style={{ fontSize: 13, color: T.gray50, margin: '2px 0 0' }}>{total} partners total</p>}
+            {total > 0 && (
+              <p style={{ fontSize: 13, color: T.gray50, margin: '2px 0 0' }}>
+                {statusFilter
+                  ? `${total} ${statusLabel(statusFilter).toLowerCase()} partners`
+                  : `${total} partners total`}
+              </p>
+            )}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <StatusFilterDropdown
+              value={statusFilter}
+              options={STATUS_OPTIONS}
+              onChange={(next) => {
+                setStatusFilter(next);
+                setPage(0);
+              }}
+              align="right"
+            />
             <span title="Export the average usage of all partners for a month (.xlsx)">
               <Button
                 variant="secondary"
                 className="!text-sm"
                 onClick={() => setIsExportModalOpen(true)}
-                disabled={total === 0}
+                disabled={(usageSummary?.totalPartners ?? total) === 0}
               >
                 <DownloadSimpleIcon size={16} />
                 <span>Export</span>
@@ -242,7 +284,7 @@ export const WholesalersPartnersPage = () => {
           await wholesalersService.createPartner(dto);
           notificationsService.success({ text: 'Partner created' });
           setPage(0);
-          fetchPartners();
+          reloadPartners();
           fetchUsageSummary();
         }}
       />
