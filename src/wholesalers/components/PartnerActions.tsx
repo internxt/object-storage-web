@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { DotsThree, Trash } from '@phosphor-icons/react';
+import { DotsThree, PauseCircle, PlayCircle, Trash } from '@phosphor-icons/react';
 import { WholesalerPartner, wholesalersService } from '../services/wholesalers.service';
 import { DeleteConfirmationDialog } from '../../components/delete-confirmation/DeleteConfirmationDialog';
 import { DeleteConfirmation } from '../../utils/deleteConfirmation';
@@ -17,6 +17,21 @@ const menuItemStyle: React.CSSProperties = {
   background: 'transparent',
   border: 'none',
   cursor: 'pointer',
+};
+
+const actionButtonStyle: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 6,
+  height: 36,
+  padding: '0 12px',
+  borderRadius: 8,
+  fontSize: 13,
+  fontWeight: 500,
+  background: T.white,
+  border: `1px solid ${T.gray20}`,
+  boxShadow: shadow.sm,
 };
 
 const StatusSpinner = ({ label }: { label: string }) => (
@@ -43,16 +58,16 @@ export const PartnerActions = ({
   onRename,
   onSuspend,
   onReactivate,
-  isStatusPending = false,
+  isStatusPending,
   variant = 'menu',
 }: {
   partner: Pick<WholesalerPartner, 'id' | 'name' | 'email' | 'status'>;
   onDelete: (id: string, confirmation: DeleteConfirmation) => Promise<void>;
   onDeleted: () => void;
   onRename?: (id: string, name: string) => Promise<void>;
-  onSuspend?: (id: string) => void;
-  onReactivate?: (id: string) => void;
-  isStatusPending?: boolean;
+  onSuspend: (id: string) => void;
+  onReactivate: (id: string) => void;
+  isStatusPending: boolean;
   variant?: 'menu' | 'button';
 }) => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -78,8 +93,8 @@ export const PartnerActions = ({
   // In the table the whole row navigates to the partner detail, so clicks here must not bubble.
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
-  const canSuspend = Boolean(onSuspend) && partner.status === 'ACTIVE';
-  const canReactivate = Boolean(onReactivate) && partner.status === 'SUSPENDED';
+  const canSuspend = partner.status === 'ACTIVE';
+  const canReactivate = partner.status === 'SUSPENDED';
   const pendingLabel = partner.status === 'SUSPENDED' ? 'Reactivating partner' : 'Suspending partner';
 
   const openMenu = () => {
@@ -93,8 +108,8 @@ export const PartnerActions = ({
   const handleConfirmStatusAction = () => {
     const action = confirmStatusAction;
     setConfirmStatusAction(null);
-    if (action === 'suspend') onSuspend?.(partner.id);
-    else if (action === 'reactivate') onReactivate?.(partner.id);
+    if (action === 'suspend') onSuspend(partner.id);
+    else if (action === 'reactivate') onReactivate(partner.id);
   };
 
   const confirmModal = (
@@ -135,28 +150,53 @@ export const PartnerActions = ({
   );
 
   if (variant === 'button') {
+    const disabledStyle: React.CSSProperties = isStatusPending
+      ? { cursor: 'not-allowed', opacity: 0.6 }
+      : { cursor: 'pointer' };
+
     return (
-      <div onClick={stop}>
+      <div onClick={stop} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        {canSuspend && (
+          <button
+            type="button"
+            disabled={isStatusPending}
+            onClick={() => setConfirmStatusAction('suspend')}
+            style={{ ...actionButtonStyle, ...disabledStyle, color: '#d97706' }}
+            onMouseEnter={(e) => {
+              if (!isStatusPending) e.currentTarget.style.background = '#fffbeb';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = T.white;
+            }}
+          >
+            {isStatusPending ? <StatusSpinner label={pendingLabel} /> : <PauseCircle size={17} />}
+            {isStatusPending ? 'Suspending…' : 'Suspend'}
+          </button>
+        )}
+        {canReactivate && (
+          <button
+            type="button"
+            disabled={isStatusPending}
+            onClick={() => setConfirmStatusAction('reactivate')}
+            style={{ ...actionButtonStyle, ...disabledStyle, color: '#059669' }}
+            onMouseEnter={(e) => {
+              if (!isStatusPending) e.currentTarget.style.background = '#ecfdf5';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = T.white;
+            }}
+          >
+            {isStatusPending ? <StatusSpinner label={pendingLabel} /> : <PlayCircle size={17} />}
+            {isStatusPending ? 'Reactivating…' : 'Reactivate'}
+          </button>
+        )}
         <button
+          type="button"
+          disabled={isStatusPending}
           onClick={() => setIsConfirmOpen(true)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 6,
-            height: 36,
-            padding: '0 12px',
-            borderRadius: 8,
-            fontSize: 13,
-            fontWeight: 500,
-            color: T.red,
-            background: T.white,
-            border: `1px solid ${T.gray20}`,
-            boxShadow: shadow.sm,
-            cursor: 'pointer',
-          }}
+          style={{ ...actionButtonStyle, ...disabledStyle, color: T.red }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.background = '#fef2f2';
+            if (!isStatusPending) e.currentTarget.style.background = '#fef2f2';
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.background = T.white;
@@ -166,6 +206,7 @@ export const PartnerActions = ({
           Delete
         </button>
         {confirmModal}
+        {statusConfirmModals}
       </div>
     );
   }

@@ -24,7 +24,7 @@ export const WholesalersPartnerDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { isViewer } = useWholesalers();
-  const { partner, usage, loading, notFound, rename } = useWholesalerPartner(id);
+  const { partner, usage, loading, notFound, isStatusPending, rename, suspend, reactivate } = useWholesalerPartner(id);
 
   const statValue = (format: (u: WholesalerPartnerUsageSummary) => string) => {
     if (loading) return '…';
@@ -62,6 +62,9 @@ export const WholesalersPartnerDetailPage = () => {
               partner={partner}
               onDelete={wholesalersService.deletePartner}
               onDeleted={() => navigate('/wholesalers/partners')}
+              onSuspend={suspend}
+              onReactivate={reactivate}
+              isStatusPending={isStatusPending}
               variant="button"
             />
           </div>
